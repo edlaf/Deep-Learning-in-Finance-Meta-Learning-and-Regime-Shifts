@@ -112,9 +112,7 @@ class EvalConfig:
     shift_lag: int = 5
     n_boot: int = 1000
     boot_size: int = 200
-    n_deciles: int = 10
-    cost_bps: float = 2.0  # half-spread paid per unit traded, used for the 'net' long-short curve
-    report_costs_bps: list = field(default_factory=lambda: [1.5, 2.0])  # net Sharpe reported at these half-spreads
+    report_costs_bps: list = field(default_factory=lambda: [1.5, 2.0])  # half-spreads of the mean-variance strategy
     ann_factor: int = 252
 
 

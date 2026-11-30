@@ -56,5 +56,3 @@ eval:
   shift_lag: 5
   n_boot: 1000
   boot_size: 200
-  n_deciles: 10
-  cost_bps: 5.0

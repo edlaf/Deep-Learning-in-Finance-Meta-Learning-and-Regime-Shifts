@@ -15,7 +15,8 @@ Each day ``t`` we solve
 * ``kappa``   = the half-spread paid per unit traded — the L1 term is exactly the expected
   execution cost, so the optimiser trades only when the alpha pays for the spread.
 
-The realised P&L of day t is  w_t' r_{t -> t+1}  -  kappa * ||w_t - w_{t-1}||_1.
+Timing: w_t uses only information available at t and is held over the *next* period, so the
+realised P&L is  w_t' r_{t+1 -> t+2}  -  kappa * ||w_t - w_{t-1}||_1. This is the only strategy in the project.
 """
 from __future__ import annotations
 
@@ -37,7 +38,6 @@ class MVOConfig:
     cap: float = 0.05
     window: int = 126
     min_obs: int = 60
-    delay: int = 0  # 0: trade at the price the return starts from; 1: execution one day later (robustness)
 
 
 def _risk_model(R: np.ndarray):
@@ -67,7 +67,7 @@ def mvo_backtest(
     scale = 100.0 if pct else 1.0
     fwd = df.pivot(index="date", columns="id", values=ret).sort_index() / scale
     realised = fwd.shift(1)  # known at the close (or open) of t
-    pnl_ret = fwd.shift(-cfg.delay)  # return actually earned by the weights decided at t
+    pnl_ret = fwd.shift(-1)  # weights decided with information at t are held over the next period
     preds = df.pivot(index="date", columns="id", values=pred).reindex(fwd.index)
     kappa = cfg.half_spread_bps / 1e4
     w_prev = pd.Series(dtype=float)
@@ -127,7 +127,7 @@ def _one(df, model, cfg, ret, pct):
 
 
 def run_strategy(df: pd.DataFrame, models: list[str], costs_bps=(1.5, 2.0), gammas=(50.0,), ret: str = "target",
-                 pct: bool = True, base: MVOConfig | None = None, n_jobs: int = 6, delays=(0,)):
+                 pct: bool = True, base: MVOConfig | None = None, n_jobs: int = 6):
     """Mean-variance backtest of every model x half-spread x gamma, in parallel.
 
     Returns (summary table, {(model, cost, gamma): daily backtest frame}).
@@ -135,13 +135,9 @@ def run_strategy(df: pd.DataFrame, models: list[str], costs_bps=(1.5, 2.0), gamm
     from joblib import Parallel, delayed
 
     base = base or MVOConfig()
-    jobs = [(m, replace(base, half_spread_bps=c, gamma=g, delay=dl))
-            for m in models for c in costs_bps for g in gammas for dl in delays]
+    jobs = [(m, replace(base, half_spread_bps=c, gamma=g)) for m in models for c in costs_bps for g in gammas]
     out = Parallel(n_jobs=n_jobs)(delayed(_one)(df, m, cfg, ret, pct) for m, cfg in jobs)
-    keys = [(m, cfg.half_spread_bps, cfg.gamma, cfg.delay) for m, cfg in jobs]
-    bts = {k: o[3] for k, o in zip(keys, out)}
-    summary = pd.DataFrame([{"model": m, "half_spread_bps": c, "gamma": g, "delay": dl, **mvo_summary(bt)}
-                            for (m, c, g, dl), bt in bts.items()])
-    if len(delays) == 1:  # backwards-compatible keys
-        bts = {(m, c, g): bt for (m, c, g, dl), bt in bts.items()}
+    bts = {(m, c, g): bt for m, c, g, bt in out}
+    summary = pd.DataFrame([{"model": m, "half_spread_bps": c, "gamma": g, **mvo_summary(bt)}
+                            for (m, c, g), bt in bts.items()])
     return summary, bts

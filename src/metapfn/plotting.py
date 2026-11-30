@@ -142,39 +142,6 @@ def ic_by_bucket(ic: pd.DataFrame, buckets: pd.Series, models: list[str], path=N
     return _save(fig, path)
 
 
-def decile_cumulative(deciles: dict[str, pd.DataFrame], path=None):
-    """Cumulative excess return of each prediction decile (paper's portfolio figure)."""
-    cmap = plt.get_cmap("RdBu")
-    fig, axes = plt.subplots(1, len(deciles), figsize=(5.6 * len(deciles), 3.8), sharey=True)
-    axes = np.atleast_1d(axes)
-    for ax, (name, dec) in zip(axes, deciles.items()):
-        cum = dec.fillna(0).cumsum()
-        n = dec.shape[1]
-        for j, col in enumerate(cum.columns):
-            ax.plot(cum.index, cum[col], color=cmap(0.08 + 0.84 * j / (n - 1)), lw=1.6, label=f"D{int(col)}")
-        ax.set_title(_l(name))
-        ax.set_ylabel("cumulative excess return (%)")
-    axes[-1].legend(ncol=2, fontsize=8, title="decile", loc="upper left", bbox_to_anchor=(1.0, 1.0))
-    fig.tight_layout()
-    return _save(fig, path)
-
-
-def cumulative_long_short(bts: dict[str, pd.DataFrame], regime_dates=None, path=None, cost_bps: float | None = None):
-    fig, axes = plt.subplots(1, 2, figsize=(11, 3.8), sharey=False)
-    net_title = f"Long-short D10-D1, net of a {cost_bps:g} bp half-spread" if cost_bps is not None else "Long-short D10-D1, net of costs"
-    for ax, col, title in zip(axes, ["gross", "net"], ["Long-short D10-D1, gross", net_title]):
-        for m, bt in bts.items():
-            ax.plot(bt.index, bt[col].cumsum(), color=_c(m), label=_l(m), lw=1.6)
-        if regime_dates is not None:
-            for d in regime_dates:
-                ax.axvline(d, color="#ec4647", alpha=0.12, lw=2)
-        ax.axhline(0, color="#9c9c9c", lw=1)
-        ax.set(title=title, ylabel="cumulative return (%, simple sum)")
-    axes[0].legend(fontsize=8)
-    fig.tight_layout()
-    return _save(fig, path)
-
-
 def market_regimes(market: pd.DataFrame, shift: pd.Series, regime_dates, start, path=None):
     m = market.set_index("date").loc[start:]
     fig, axes = plt.subplots(2, 1, figsize=(10, 4.8), sharex=True, gridspec_kw=dict(height_ratios=[2, 1]))
@@ -191,34 +158,12 @@ def market_regimes(market: pd.DataFrame, shift: pd.Series, regime_dates, start, 
     return _save(fig, path)
 
 
-def sharpe_vs_cost(sweeps: dict[str, pd.DataFrame], title: str, breakeven: dict | None = None, path=None):
-    fig, ax = plt.subplots(figsize=(6.4, 3.6))
-    for m, sw in sweeps.items():
-        lab = _l(m) + (f"  (break-even {breakeven[m]:.1f} bp)" if breakeven else "")
-        ax.plot(sw.index, sw["sharpe"], color=_c(m), marker="o", ms=4, label=lab)
-    ax.axhline(0, color="#9c9c9c", lw=1)
-    ax.set(xlabel="half-spread paid on every trade (bp per unit traded)", ylabel="annualised Sharpe (long-short)",
-           title=title)
-    ax.legend(fontsize=8)
-    return _save(fig, path)
-
-
 def rolling_sharpe_plot(series: dict[str, pd.Series], title: str, path=None):
     fig, ax = plt.subplots(figsize=(9, 3.4))
     for m, s in series.items():
         ax.plot(s.index, s, color=_c(m), lw=1.6, label=_l(m))
     ax.axhline(0, color="#9c9c9c", lw=1)
     ax.set(ylabel="rolling 3-month Sharpe", title=title)
-    ax.legend(fontsize=8, ncol=3)
-    return _save(fig, path)
-
-
-def turnover_plot(turnovers: dict[str, pd.Series], title: str, path=None):
-    fig, ax = plt.subplots(figsize=(9, 3.0))
-    for m, s in turnovers.items():
-        ax.plot(s.index, s.rolling(21, min_periods=1).mean(), color=_c(m), lw=1.6,
-                label=f"{_l(m)}  (avg {s.mean():.0f}%)")
-    ax.set(ylabel="daily turnover, % of gross book\n(21-day avg)", title=title, ylim=(0, None))
     ax.legend(fontsize=8, ncol=3)
     return _save(fig, path)
 
@@ -254,4 +199,18 @@ def strategy_sharpe_bars(summary: pd.DataFrame, order: list[str], title: str, pa
     ax.set(xlabel="annualised net Sharpe (mean-variance, L1 costs)", title=title)
     ax.legend(fontsize=8, loc="lower right")
     ax.grid(axis="y", visible=False)
+    return _save(fig, path)
+
+
+def top_bottom_deciles(deciles: dict[str, pd.DataFrame], title: str, path=None):
+    """Cumulative excess return of the top (D10) and bottom (D1) prediction deciles, per model."""
+    fig, axes = plt.subplots(1, 2, figsize=(11, 3.6), sharey=True)
+    for ax, (col, lab) in zip(axes, [(None, "top decile D10"), (None, "bottom decile D1")]):
+        for m, dec in deciles.items():
+            series = dec[dec.columns.max()] if lab.startswith("top") else dec[dec.columns.min()]
+            ax.plot(series.index, series.fillna(0).cumsum(), color=_c(m), lw=1.6, label=_l(m))
+        ax.axhline(0, color="#9c9c9c", lw=1)
+        ax.set(title=f"{title}: {lab}", ylabel="cumulative excess return (%)")
+    axes[0].legend(fontsize=8)
+    fig.tight_layout()
     return _save(fig, path)

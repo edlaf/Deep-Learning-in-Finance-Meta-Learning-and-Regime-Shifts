@@ -92,18 +92,12 @@ print("p_rerun_better = one-sided paired-bootstrap p-value of H0: IC(FinPFN re-r
     md("### 1.2 Does our re-run match the predictions they published?"),
     code("""stab = json.load(open(R1 / "stability.json")); display(pd.Series(stab).to_frame("value"))"""),
     md(t("p1_stability")),
-    md("### 1.3 Trading it: turnover, paying the spread, Sharpe through time"),
-    code("""display(tab[["turnover_%_of_book", "breakeven_half_spread_bp", "sharpe@0bp", "sharpe@1.5bp", "sharpe@2bp", "sharpe@5bp"]])
-for f in ["turnover.png", "sharpe_vs_cost.png", "rolling_sharpe.png"]:
-    show(R1 / "figures" / f, 820)"""),
-    md(t("p1_costs")),
+    md("### 1.3 Trading it"),
     md(STRATEGY_MD),
     code("""s1 = pd.read_csv(R1 / "strategy_summary.csv")
-print("Net Sharpe on TRUE open-to-open returns; delay 1 = execution one day later")
-display(s1.pivot_table(index="model", columns=["delay", "half_spread_bps"], values="sharpe_net").round(2))
-display(s1[s1.delay == 0].pivot(index="model", columns="half_spread_bps", values="turnover_%_of_book").round(1))
-for f in ["strategy_sharpe.png", "strategy_sharpe_delay1.png", "strategy_cumulative.png"]:
-    show(R1 / "figures" / f, 760)"""),
+print("CSI 500, true open-to-open returns: net Sharpe and turnover of the mean-variance strategy")
+display(s1.pivot(index="model", columns="half_spread_bps", values=["sharpe_net", "turnover_%_of_book"]).round(2))
+show(R1 / "figures/strategy_sharpe.png", 700)"""),
     md(t("p1_strategy")),
     md("""### 1.4 What did the fine-tuned checkpoint see? (contamination test)
 
@@ -160,11 +154,7 @@ show(R3 / "figures/ir_bars.png", 900)"""),
     md(t("p3_ic")),
     code("""show(R3 / "figures/market_regimes.png", 820); show(R3 / "figures/ic_by_vol_shift.png", 640)"""),
     md(t("p3_regimes")),
-    code("""port = pd.read_csv(R3 / "portfolio_summary.csv", index_col=0); display(port)
-for f in ["turnover.png", "sharpe_vs_cost.png", "rolling_sharpe.png", "long_short.png"]:
-    show(R3 / "figures" / f, 820)"""),
-    md(t("p3_costs")),
-    md("### 3.x The same mean-variance strategy on US residual returns"),
+    md("### 3.3 Trading it: the mean-variance strategy on US residual returns"),
     code("""s3 = pd.read_csv(R3 / "strategy_summary.csv")
 display(s3.pivot(index="model", columns="half_spread_bps", values=["sharpe_net", "turnover_%_of_book"]).round(2))
 sens = pd.read_csv(R3 / "strategy_gamma_sensitivity.csv")
@@ -173,6 +163,13 @@ display(sens.pivot(index="model", columns="gamma", values="sharpe_net").round(2)
 for f in ["strategy_sharpe.png", "strategy_cumulative.png", "strategy_rolling_sharpe.png"]:
     show(R3 / "figures" / f, 820)"""),
     md(t("p3_strategy")),
+
+    md("""### Appendix — top and bottom prediction deciles
+Sorted with the information available at $t$, held over the next period (the strategy's timing); equal-weight excess return over the cross-sectional mean."""),
+    code("""for R, name in [(R3, "US residual returns, our FinPFN"), (R1, "CSI 500 true returns, authors' FinPFN")]:
+    d = pd.read_csv(R / "decile_mean_excess.csv", index_col=0)
+    print(name, "- mean daily excess return per decile (%)"); display(d.round(4).T)
+    show(R / "figures/top_deciles.png", 820)"""),
 
     # ------------------------------------------------------------------ PART 4
     md("---\n# Part 4 — Conclusions\n\n" + t("p4_conclusions")),

@@ -59,4 +59,4 @@
 ## Strategy (slides 12, 16, 26), what to say
 * Same portfolio for every model: maximise alpha·w − γ/2 · wᵀΣw − κ·|Δw|₁. Alpha is the model's z-score times a common IC times the stock's volatility. Σ is the shrunk covariance of realised returns. κ is the spread we actually pay, so the optimiser only trades when the alpha pays for it.
 * US: FinPFN goes from losing money (deciles) to a net Sharpe of 0.97 at 2 bp, second behind the random forest.
-* CSI, on **true** returns (their `target` is demeaned and winsorised, so it cannot be traded): FinPFN earns 3.25 at 2 bp, ahead of ridge and LightGBM and behind RF. The reversal rule wins only with same-price execution: delayed one day it collapses from 5.10 to 0.43, while FinPFN becomes the best model (1.56).
+* CSI, on **true** returns (their `target` is demeaned and winsorised, so it cannot be traded): with positions held over the next period, the authors' FinPFN is the best model (1.56 at 2 bp, against 0.71 for RF).

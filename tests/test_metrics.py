@@ -12,13 +12,6 @@ def test_perfect_signal_has_ic_one(toy_panel):
     assert abs(ic["noise"].mean()) < 0.1
 
 
-def test_long_short_of_perfect_signal_is_positive(toy_panel):
-    df = toy_panel.assign(perfect=toy_panel["target"])
-    bt = metrics.long_short_backtest(df, "perfect", cost_bps=0)
-    assert (bt.gross > 0).all()
-    assert bt.turnover.max() <= 4 + 1e-9
-
-
 def test_bootstrap_ir_shape(toy_panel):
     df = toy_panel.assign(sig=toy_panel["f0"])
     ic = metrics.daily_ic(df, ["sig"])
@@ -37,15 +30,31 @@ def test_paper_normalisation():
     assert out.x.notna().all()
 
 
-def test_breakeven_cost_zeroes_net_return(toy_panel):
-    df = toy_panel.assign(sig=toy_panel["f0"])
-    bt = metrics.long_short_backtest(df, "sig", cost_bps=0)
-    be = metrics.breakeven_cost_bps(bt)
-    net = bt["gross"] - bt["turnover"] * be / 100
-    assert be > 0 and abs(net.mean()) < 1e-9
+def _strategy_panel():
+    """60 dates x 40 stocks; the signal at t predicts the return of the NEXT period (the strategy's timing)."""
+    rng = np.random.default_rng(1)
+    dates = pd.bdate_range("2020-01-01", periods=60)
+    ids = [f"S{i:02d}" for i in range(40)]
+    sig = rng.standard_normal((len(dates), len(ids)))
+    ret = 0.5 * rng.standard_normal((len(dates), len(ids)))
+    ret[1:] += 0.6 * sig[:-1]  # return earned over t+1 -> t+2 is driven by the signal known at t
+    rows = [(d, i, ret[a, b], sig[a, b]) for a, d in enumerate(dates) for b, i in enumerate(ids)]
+    return pd.DataFrame(rows, columns=["date", "id", "target", "sig"])
 
 
-def test_sharpe_decreases_with_spread(toy_panel):
-    df = toy_panel.assign(sig=toy_panel["f0"])
-    sw = metrics.cost_sweep(metrics.long_short_backtest(df, "sig", cost_bps=0), [0, 5, 10])
-    assert sw["sharpe"].is_monotonic_decreasing
+def test_strategy_earns_on_next_period_signal():
+    from metapfn.portfolio import MVOConfig, mvo_backtest, mvo_summary
+
+    bt = mvo_backtest(_strategy_panel(), "sig", MVOConfig(window=20, min_obs=15, half_spread_bps=0.0))
+    s = mvo_summary(bt)
+    assert s["sharpe_net"] > 2 and bt["leverage"].max() <= 2 + 1e-4  # gross leverage constraint holds
+
+
+def test_strategy_trades_less_when_spread_is_higher():
+    from metapfn.portfolio import MVOConfig, mvo_backtest
+
+    df = _strategy_panel()
+    cheap = mvo_backtest(df, "sig", MVOConfig(window=20, min_obs=15, half_spread_bps=0.0))
+    dear = mvo_backtest(df, "sig", MVOConfig(window=20, min_obs=15, half_spread_bps=20.0))
+    assert dear["turnover"].mean() < cheap["turnover"].mean()
+    assert (dear["gross"] - dear["net"]).mean() > 0  # costs are charged

@@ -9,9 +9,9 @@ Stages (each one caches its output under ``results/<name>/``):
     train      episodic fine-tuning TabPFN -> FinPFN (early-stopped on validation)
     predict    out-of-sample predictions of FinPFN (+ zero-shot TabPFN, extra ckpts)
     baselines  ridge / LightGBM / RF / MLP / local ridge / naive signals
-    evaluate   IC, IR, bootstrap, regime days, portfolios, figures, tables
-    strategy   daily mean-variance portfolio (alpha = predictions, realised-return covariance,
-               L1 execution costs) for every model at 1.5 / 2 bp half-spread
+    evaluate   IC, IR, bootstrap, regime days, figures, tables
+    strategy   THE trading strategy: daily mean-variance portfolio (alpha = predictions, realised-return
+               covariance, L1 execution costs, held over the next period) for every model, 1.5 / 2 bp
 """
 from __future__ import annotations
 
@@ -148,29 +148,6 @@ class Pipeline:
             for m in models if m != "finpfn"
         }
 
-        # ---- portfolios
-        bts, port_rows, deciles = {}, [], {}
-        for m in models:
-            bt = metrics.long_short_backtest(df, m, n=c.eval.n_deciles, cost_bps=c.eval.cost_bps)
-            bts[m] = bt
-            g, n = metrics.performance_stats(bt.gross), metrics.performance_stats(bt.net)
-            port_rows.append({"model": m, "sharpe_gross": g["sharpe"], "sharpe_net": n["sharpe"],
-                              "ann_return_gross_%": g["ann_return_%"], "ann_return_net_%": n["ann_return_%"],
-                              "max_dd_gross_%": g["max_drawdown_%"], "avg_daily_turnover": bt.turnover.mean()})
-        portfolios = pd.DataFrame(port_rows).set_index("model")
-        portfolios["turnover_%_of_book"] = [metrics.one_way_turnover_pct(bts[m]).mean() for m in portfolios.index]
-        portfolios["breakeven_half_spread_bp"] = [metrics.breakeven_cost_bps(bts[m]) for m in portfolios.index]
-        for cbp in c.eval.report_costs_bps:
-            portfolios[f"sharpe@{cbp:g}bp"] = [metrics.cost_sweep(bts[m], [cbp], c.eval.ann_factor)["sharpe"].iloc[0]
-                                              for m in portfolios.index]
-        portfolios.to_csv(self.out / "portfolio_summary.csv")
-        spreads = sorted({0, 1, 1.5, 2, 3, 5, 7.5, 10, *c.eval.report_costs_bps})
-        sweeps = {m: metrics.cost_sweep(bts[m], spreads, c.eval.ann_factor) for m in models}
-        pd.concat(sweeps, names=["model"]).to_csv(self.out / "cost_sweep.csv")
-        for m in ["finpfn", "lgbm"]:
-            if m in models:
-                deciles[m] = metrics.decile_returns(df, m, n=c.eval.n_deciles)
-
         # ---- figures
         order = list(s_all.sort_values("IR", ascending=False).index)
         hist_path = self.out / "training" / "history.csv"
@@ -182,17 +159,10 @@ class Pipeline:
         plotting.bootstrap_box(boot_reg, order, "Bootstrapped IR - regime-shift days", fig / "bootstrap_ir_regime.png")
         focus = [m for m in ["finpfn", "tabpfn", "ridge_local", "lgbm", "ridge"] if m in models]
         plotting.ic_by_bucket(ic, buckets, focus, fig / "ic_by_vol_shift.png")
-        plotting.decile_cumulative(deciles, fig / "deciles.png")
-        plotting.cumulative_long_short({m: bts[m] for m in focus}, None, fig / "long_short.png", c.eval.cost_bps)
         plotting.market_regimes(market, shift, reg_days, c.split.test_start, fig / "market_regimes.png")
-        trade = [m for m in ["finpfn", "ridge_local", "lgbm", "ridge", "rf"] if m in models]
-        plotting.sharpe_vs_cost({m: sweeps[m] for m in trade}, "Long-short Sharpe when paying the spread",
-                                {m: portfolios.loc[m, "breakeven_half_spread_bp"] for m in trade}, fig / "sharpe_vs_cost.png")
-        plotting.rolling_sharpe_plot({m: metrics.rolling_sharpe(bts[m].gross) for m in trade},
-                                     "Rolling 3-month Sharpe of the long-short (gross)", fig / "rolling_sharpe.png")
-        plotting.turnover_plot({m: metrics.one_way_turnover_pct(bts[m]) for m in trade},
-                               "Daily turnover of the long-short", fig / "turnover.png")
-
+        dec = {m: metrics.decile_returns(df, m) for m in ["finpfn", "lgbm", "ridge", "rf"] if m in models}
+        pd.concat({m: d_.mean() for m, d_ in dec.items()}, axis=1).to_csv(self.out / "decile_mean_excess.csv")
+        plotting.top_bottom_deciles(dec, "US", fig / "top_deciles.png")
         headline = {
             "n_test_days": int(ic.shape[0]),
             "n_regime_days": int(len(ic_reg)),
@@ -201,17 +171,11 @@ class Pipeline:
             "IR_regime": s_reg["IR"].round(4).to_dict(),
             "mean_IC_all": s_all["mean_IC"].round(5).to_dict(),
             "p_value_finpfn_better": pvals,
-            "sharpe_long_short_gross": portfolios["sharpe_gross"].round(3).to_dict(),
-            "sharpe_long_short_net": portfolios["sharpe_net"].round(3).to_dict(),
-            "turnover_pct_of_book": portfolios["turnover_%_of_book"].round(1).to_dict(),
-            **{f"sharpe_at_{cbp:g}bp": portfolios[f"sharpe@{cbp:g}bp"].round(3).to_dict() for cbp in c.eval.report_costs_bps},
-            "breakeven_half_spread_bp": portfolios["breakeven_half_spread_bp"].round(2).to_dict(),
         }
         with open(self.out / "headline.json", "w") as fh:
             json.dump(headline, fh, indent=2)
         log.info("\n=== IC summary, all test days ===\n" + s_all.round(4).to_string())
         log.info("\n=== IC summary, regime-shift days ===\n" + s_reg.round(4).to_string())
-        log.info("\n=== Long-short portfolios ===\n" + portfolios.round(3).to_string())
         return headline
 
     def strategy(self):

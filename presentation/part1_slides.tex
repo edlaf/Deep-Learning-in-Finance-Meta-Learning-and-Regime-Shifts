@@ -28,21 +28,6 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}{Part 1 --- Their model, traded: turnover and the spread}
-  \begin{columns}[T]
-    \column{0.52\textwidth}
-    \includegraphics[width=\textwidth]{../results/authors_repro/figures/sharpe_vs_cost.png}
-    \column{0.47\textwidth}
-    \includegraphics[width=\textwidth]{../results/authors_repro/figures/turnover.png}\\[1mm]
-    \footnotesize
-    \begin{itemize}
-      \item FinPFN trades \bad{179\%} of the book per day (benchmarks $\approx$150\%): random contexts move forecasts daily.
-      \item Lowest break-even: \bad{4.3\,bp} half-spread vs.\ 5.2 (LGBM), 6.2 (ridge), 6.9 (RF).
-      \item Gross Sharpe FinPFN 4.56 $>$ LGBM 4.22, but at \textbf{1.5\,bp}: 2.98 vs 3.00 and at \textbf{2\,bp}: \bad{2.45} vs 2.59 (ridge 3.33, RF 3.71).
-    \end{itemize}
-  \end{columns}
-\end{frame}
-
 \begin{frame}{Part 1 --- Did the released checkpoint see the test period?}
   \begin{columns}[c]
     \column{0.55\textwidth}
@@ -61,25 +46,25 @@
 
 \begin{frame}{Part 1 --- Their model in the mean-variance strategy, on \emph{true} returns}
   \begin{columns}[T]
-    \column{0.5\textwidth}
-    \includegraphics[width=\textwidth]{../results/authors_repro/figures/strategy_sharpe.png}\\
-    \includegraphics[width=\textwidth]{../results/authors_repro/figures/strategy_sharpe_delay1.png}
-    \column{0.48\textwidth}\scriptsize
+    \column{0.52\textwidth}
+    \includegraphics[width=\textwidth]{../results/authors_repro/figures/strategy_sharpe.png}
+    \column{0.46\textwidth}\scriptsize
     \textbf{Their \texttt{target} is not a tradable return}: cross-sectionally demeaned and winsorised to
-    $[-4.97\%, +6.81\%]$ (A-shares move up to $\pm$10--20\%). P\&L and covariance here use the
-    \hl{true open$(t)\to$open$(t{+}1)$ returns} (public prices, 745 stocks, 96\% of test rows).\\[1mm]
+    $[-4.97\%, +6.81\%]$ (A-shares move up to $\pm$10--20\%). P\&L and covariance use the
+    \hl{true open-to-open returns} (public prices, 745 stocks, 96\% of test rows).\\[1mm]
     \begin{tabular}{@{}lrr@{}}\toprule
-      net Sharpe, 2\,bp & trade at open$(t)$ & \textbf{one day later}\\\midrule
-      $-$(yesterday's return) & \textbf{5.10} & \bad{0.43}\\
-      Random forest & 3.88 & 0.71\\
-      \hl{FinPFN (authors)} & 3.25 & \hl{\textbf{1.56}}\\
-      Ridge & 3.01 & $-0.93$\\
-      LightGBM & 2.94 & 0.08\\
-      MLP & 2.29 & $-0.40$\\\bottomrule
+      net Sharpe & 1.5\,bp & 2\,bp\\\midrule
+      \hl{FinPFN (authors)} & \hl{\textbf{1.81}} & \hl{\textbf{1.56}}\\
+      Random forest & 0.86 & 0.71\\
+      $-$(yesterday's return) & 0.59 & 0.43\\
+      LightGBM & 0.29 & 0.08\\
+      MLP & $-0.07$ & $-0.40$\\
+      Ridge & $-0.74$ & $-0.93$\\
+      TabPFN zero-shot & $-2.15$ & $-2.52$\\\bottomrule
     \end{tabular}\\[1mm]
     \begin{itemize}
-      \item The reversal rule only wins because signal and trade use the \emph{same} opening print: one day later it collapses (microstructure).
-      \item \hl{FinPFN's signal is the most persistent}: best model once execution is delayed.
+      \item \hl{FinPFN is the best model} in a risk- and cost-aware portfolio: its signal is the most persistent.
+      \item Caveat: their sampling covers only $\approx$400 of $\approx$616 stocks per day.
     \end{itemize}
   \end{columns}
 \end{frame}

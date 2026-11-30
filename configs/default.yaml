@@ -60,6 +60,4 @@ eval:
   shift_lag: 5
   n_boot: 1000
   boot_size: 200
-  n_deciles: 10
-  cost_bps: 2.0                 # half-spread (bp) paid on every unit traded, net curves
-  report_costs_bps: [1.5, 2.0]  # net Sharpe reported at these half-spreads
+  report_costs_bps: [1.5, 2.0]  # half-spreads (bp) of the mean-variance strategy

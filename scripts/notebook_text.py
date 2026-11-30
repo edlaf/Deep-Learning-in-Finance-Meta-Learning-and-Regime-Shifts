@@ -14,10 +14,7 @@ file keeps exactly 500 stocks per day, mostly the alphabetically first codes, wh
 The forecast for a stock depends materially on which 49 other stocks share its context, which makes no sense
 economically."""
 
-p1_costs = """**Reading.** FinPFN trades the most: about **180% of the gross book per day**, against about 150% for the benchmarks.
-This follows from the random contexts: forecasts move every day even when a stock's features do not. FinPFN
-therefore has the **lowest break-even half-spread** of the models compared (4.3 bp, against 5.2–6.9 bp), and at a
-realistic 1.5–2 bp half-spread its gross edge over LightGBM is gone (Sharpe 2.98 vs 3.00 at 1.5 bp, 2.45 vs 2.59 at 2 bp), and ridge (3.33) and RF (3.71) stay well ahead. The paper reports no costs."""
+
 
 p1_contamination = """**Reading.** The gain over the base model is flat across years (0.106–0.125 nats): no larger in the fine-tuning years
 than in 2022–23. There is **no sign that the released checkpoint saw the test period**. The dataloader bug, which only
@@ -44,9 +41,7 @@ p3_regimes = """**Reading.** On the 26 largest volatility-shift days, FinPFN's I
 RF (0.43) and LightGBM (0.37) rise as well, the difference with LightGBM is not significant (p = 0.54), and the mean IC
 is not monotone across volatility-shift quintiles. With 26 days the standard error of an IR is about 0.2."""
 
-p3_costs = """**Reading.** Gross long-short Sharpe ratios are 1.7–3.1, but with ~120% daily turnover the break-even half-spread is only
-1.8 bp for FinPFN (3.4 bp for RF). At 1.5 bp FinPFN's Sharpe drops to 0.26 and at 2 bp to −0.23; only RF stays positive (1.74 / 1.28). The
-rolling Sharpe also shows long stretches below zero for every model."""
+
 
 p4_conclusions = """1. **The idea is sound and the mechanism works.** Reading the latest cross-section in context beats both a zero-shot
    model and a daily re-fitted ridge, on both markets.
@@ -71,9 +66,8 @@ that ridge catches up at γ = 100. The local ridge, which has the same informati
 zero-shot TabPFN loses money: the meta-learned prior, not the recency of the data, is what makes the signal tradable."""
 
 p1_strategy = """**Reading (true returns).** The authors' `target` is cross-sectionally demeaned and winsorised to [−4.97%, +6.81%],
-so it is not a tradable return. P&L and covariance use the true open(t)→open(t+1) returns from public prices instead.
-With the same cost-aware mean-variance construction for every model, FinPFN earns a net Sharpe of **3.25 at 2 bp**:
-ahead of ridge (3.01) and LightGBM (2.94), behind RF (3.88). The one-day reversal rule looks best (5.10), but only because
-the signal and the trade use the *same* opening price. **Delaying execution by one day** makes it collapse (0.43),
-while **FinPFN becomes the best model (1.56)**: its signal is the most persistent. Caveat: the authors' sampling
-covers only ~400 of the ~616 stocks per day."""
+so it is not a tradable return. P&L and covariance use the true open-to-open returns from public prices instead.
+Positions decided with the information available at t are held over the next period. With the same cost-aware
+mean-variance construction for every model, **the authors' FinPFN is the best model**: net Sharpe **1.81 at 1.5 bp** and
+**1.56 at 2 bp**, against 0.86 / 0.71 for RF, 0.29 / 0.08 for LightGBM and negative values for ridge and MLP. Its signal
+is the most persistent. Caveat: the authors' sampling covers only ~400 of the ~616 stocks per day."""

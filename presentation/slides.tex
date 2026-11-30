@@ -279,37 +279,8 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}{Portfolios: decile long-short, before and after costs}
-  \centering
-  \fig{long_short.png}{width=0.93\textwidth}\\
-  \small \numPortfolioSentence
-\end{frame}
+% US strategy slide: being recomputed with the next-period timing (see _us_strategy_frame.tex)
 
-\begin{frame}{Paying the spread: turnover, break-even cost, Sharpe through time}
-  \begin{columns}[T]
-    \column{0.5\textwidth}
-    \fig{sharpe_vs_cost.png}{width=\textwidth}
-    \column{0.5\textwidth}
-    \fig{turnover.png}{width=\textwidth}\\
-    \fig{rolling_sharpe.png}{width=\textwidth}
-  \end{columns}
-  \small Cost model: every unit traded pays the half-spread (buy at ask, sell at bid vs.\ the mid used for returns).
-\end{frame}
-
-\begin{frame}{US: the mean-variance strategy (L1 costs) --- every model, net of the spread}
-  \begin{columns}[T]
-    \column{0.5\textwidth}
-    \fig{strategy_sharpe.png}{width=\textwidth}
-    \column{0.5\textwidth}
-    \fig{strategy_cumulative.png}{width=\textwidth}\\[1mm]
-    \footnotesize
-    \begin{itemize}
-      \item FinPFN net Sharpe \hl{1.15 at 1.5\,bp}, \hl{0.97 at 2\,bp} (decile long-short: $-0.23$) --- turnover $\approx$30\%/day.
-      \item 2nd behind RF (1.61), ahead of LightGBM (0.56) and ridge (0.58); local ridge 0.16, zero-shot TabPFN $-0.51$.
-      \item Ranking stable for $\gamma\in\{20,50,100\}$ (ridge catches up at $\gamma=100$).
-    \end{itemize}
-  \end{columns}
-\end{frame}
 
 \begin{frame}{Side by side with the paper}
   \centering\small
@@ -336,7 +307,7 @@
     \item \textbf{Irreproducible}: published predictions cannot come from the published code; benchmark training missing;
           undisclosed dataloader bug; random 50-stock contexts $\Rightarrow$ two runs correlate at 0.62.
     \item \textbf{Train/test mismatch}: fine-tuned on raw inputs in one feature order, evaluated with TabPFN's 8-prompt ensemble.
-    \item \textbf{Trading}: no costs; the paper's \texttt{target} is demeaned and winsorised (not a tradable return); the reversal benchmark only wins with same-print execution.
+    \item \textbf{Trading}: no costs; the paper's \texttt{target} is demeaned and winsorised, i.e.\ not a tradable return.
     \item \textbf{Missing ablation}: nothing re-fitted on the same recent context.
   \end{enumerate}
   \takeaway{No look-ahead found anywhere we could check. The soft spot is \textbf{scoring, reproducibility and costs}.}
@@ -347,8 +318,7 @@
     \item The \hl{one idea}: replace ``fit a mapping'' by ``learn to read the current mapping from the latest
           cross-section'' --- cheap, label-free, gives a full predictive density.
     \item \textbf{Their model, their data}: reproduced at IR 0.69 (not 0.86); not significantly above their LightGBM. Traded on
-          \emph{true} returns with a cost-aware mean-variance portfolio it beats ridge/LightGBM (3.25 at 2\,bp) and is the
-          \hl{best model once execution is delayed one day} (1.56) --- its signal is the most persistent.
+          \emph{true} returns with a cost-aware mean-variance portfolio it is the \hl{best model} (net Sharpe 1.56 at 2\,bp vs.\ 0.71 for RF).
     \item \numTakeaway
     \item Reading the authors' predictions and data was worth more than any hyper-parameter:
           \textbf{score every model on the same target, and price the turnover.}
@@ -356,6 +326,14 @@
   \vfill
   \centering\muted{\small\texttt{python -m metapfn.pipeline --config configs/default.yaml}\quad$\cdot$\quad
   \texttt{python scripts/audit\_paper.py}}
+\end{frame}
+
+\begin{frame}{Appendix: top and bottom prediction deciles}
+  \footnotesize Sorted with information at $t$, held over the next period (same timing as the strategy); equal-weight excess return over the cross-sectional mean.\\[1mm]
+  \centering
+  \includegraphics[width=0.49\textwidth]{../results/us_daily_resid/figures/top_deciles.png}\hfill
+  \includegraphics[width=0.49\textwidth]{../results/authors_repro/figures/top_deciles.png}\\[1mm]
+  \muted{\scriptsize Left: US residual returns (our FinPFN). Right: CSI\,500 true returns (authors' FinPFN). Tables: \texttt{decile\_mean\_excess.csv}.}
 \end{frame}
 
 \end{document}

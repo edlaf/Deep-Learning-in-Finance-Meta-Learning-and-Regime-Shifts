@@ -53,15 +53,6 @@ def evaluate(data):
     table = pd.DataFrame({"mean_IC": ic_fair.mean(), "IR_paper_way": ir(ic_paper), "IR_consistent": ir(ic_fair),
                           "IR_regime_paper_way": ir(ic_paper[reg]), "IR_regime_consistent": ir(ic_fair[reg])})
 
-    rows, bts = {}, {}
-    for m in names:
-        bt = metrics.long_short_backtest(df, m, ret="ret_pct", cost_bps=0)
-        bts[m] = bt
-        sw = metrics.cost_sweep(bt, [0, 1.5, 2, 5])
-        rows[m] = {"turnover_%_of_book": metrics.one_way_turnover_pct(bt).mean(),
-                   "breakeven_half_spread_bp": metrics.breakeven_cost_bps(bt),
-                   **{f"sharpe@{c:g}bp": sw.loc[c, "sharpe"] for c in sw.index}}
-    table = table.join(pd.DataFrame(rows).T)
     table.round(4).to_csv(OUT / "table_reproduction.csv")
 
     # stability of the protocol itself: same weights, different random groups
@@ -76,15 +67,17 @@ def evaluate(data):
     stab["n_dates"], stab["unique_stocks_per_day"] = int(df.date.nunique()), float(df.groupby("date").id.nunique().mean())
     json.dump(stab, open(OUT / "stability.json", "w"), indent=2)
 
-    bts["finpfn_authors"], rows["finpfn_authors"] = bts["finpfn"], rows["finpfn"]  # label as the authors' model
-    trade = ["finpfn_authors", "lgbm", "ridge", "rf", "prev"]
-    plotting.sharpe_vs_cost({m: metrics.cost_sweep(bts[m], [0, 1, 1.5, 2, 3, 5, 7.5, 10]) for m in trade},
-                            "CSI 500 (authors' model, re-run): Sharpe when paying the spread",
-                            {m: rows[m]["breakeven_half_spread_bp"] for m in trade}, fig / "sharpe_vs_cost.png")
-    plotting.rolling_sharpe_plot({m: metrics.rolling_sharpe(bts[m].gross) for m in trade},
-                                 "CSI 500: rolling 3-month Sharpe (gross)", fig / "rolling_sharpe.png")
-    plotting.turnover_plot({m: metrics.one_way_turnover_pct(bts[m]) for m in trade},
-                           "CSI 500: daily turnover of the long-short", fig / "turnover.png")
+    # top / bottom deciles on TRUE returns, sorted at t, held over the next period (same timing as the strategy)
+    from metapfn.official import download_true_returns
+
+    tr = download_true_returns(test["id"].unique())
+    tr = tr[tr["true_ret"].abs() < 25].rename(columns={"day": "date"})
+    dd = df.assign(date=df["date"].dt.normalize()).merge(tr, on=["date", "id"])
+    dd = dd.rename(columns={"finpfn": "finpfn_authors"})
+    dec = {m: metrics.decile_returns(dd, m, ret="true_ret") for m in ["finpfn_authors", "lgbm", "ridge", "rf"]}
+    pd.concat({m: d_.mean() for m, d_ in dec.items()}, axis=1).to_csv(OUT / "decile_mean_excess.csv")
+    plotting.top_bottom_deciles(dec, "CSI 500", fig / "top_deciles.png")
+
     # apples-to-apples: our re-run vs. the authors' *published* benchmark predictions, same rows, same target
     same = pub.join(preds.add_prefix("rerun_"), how="inner").join(
         test.set_index(["date", "id"])[["ret_pct"]], how="left").reset_index()
@@ -127,7 +120,7 @@ def strategy(data):
 
     The authors' ``target`` is cross-sectionally demeaned and winsorised to [-4.97%, +6.81%], so it is not a
     tradable return. P&L and covariance use public open(t)->open(t+1) returns instead (|r| > 25% treated as
-    data errors; A-share limits are 10-20%). Also reported with a one-day execution delay.
+    data errors; A-share limits are 10-20%). Weights decided with information at t are held over the next period.
     """
     from metapfn.official import download_true_returns
     from metapfn.portfolio import run_strategy
@@ -154,19 +147,16 @@ def strategy(data):
     df.loc[~test_days, "neg_prev"] = np.nan  # trade only on test days
     models = [m for m in ["finpfn_authors", "finpfn_ours_csi", "tabpfn", "lgbm", "ridge", "rf", "mlp", "neg_prev"]
               if m in df.columns]
-    summary, bts = run_strategy(df, models, (1.5, 2.0), (50.0,), ret="true_ret", delays=(0, 1))
+    summary, bts = run_strategy(df, models, (1.5, 2.0), (50.0,), ret="true_ret")
     summary.to_csv(OUT / "strategy_summary.csv", index=False)
-    main = summary[summary.delay == 0]
-    order = list(main[main.half_spread_bps == 2.0].sort_values("sharpe_net", ascending=False).model)
-    plotting.strategy_sharpe_bars(main, order, "CSI 500, true returns: mean-variance strategy", fig / "strategy_sharpe.png")
-    lag = summary[summary.delay == 1]
-    plotting.strategy_sharpe_bars(lag, order, "CSI 500, true returns, execution delayed one day", fig / "strategy_sharpe_delay1.png")
+    order = list(summary[summary.half_spread_bps == 2.0].sort_values("sharpe_net", ascending=False).model)
+    plotting.strategy_sharpe_bars(summary, order, "CSI 500 (true returns): mean-variance strategy", fig / "strategy_sharpe.png")
     focus = [m for m in ["finpfn_authors", "finpfn_ours_csi", "lgbm", "ridge", "rf", "neg_prev"] if m in models]
-    plotting.strategy_cumulative({m: bts[(m, 2.0, 50.0, 0)] for m in focus},
+    plotting.strategy_cumulative({m: bts[(m, 2.0, 50.0)] for m in focus},
                                  "CSI 500 (true returns): mean-variance strategy, net of a 2 bp half-spread", fig / "strategy_cumulative.png")
-    plotting.rolling_sharpe_plot({m: metrics.rolling_sharpe(bts[(m, 2.0, 50.0, 0)]["net"]) for m in focus},
+    plotting.rolling_sharpe_plot({m: metrics.rolling_sharpe(bts[(m, 2.0, 50.0)]["net"]) for m in focus},
                                  "CSI 500: rolling 3-month Sharpe of the strategy (net, 2 bp)", fig / "strategy_rolling_sharpe.png")
-    print(summary.pivot_table(index="model", columns=["delay", "half_spread_bps"], values="sharpe_net").round(2).to_string())
+    print(summary.pivot_table(index="model", columns="half_spread_bps", values="sharpe_net").round(2).to_string())
 
 
 def main():

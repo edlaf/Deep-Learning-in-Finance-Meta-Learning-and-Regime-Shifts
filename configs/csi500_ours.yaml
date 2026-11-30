@@ -29,4 +29,3 @@ predict:
 baselines:
   models: [ridge, lgbm, rf, mlp, ridge_local]
 eval:
-  cost_bps: 2.0

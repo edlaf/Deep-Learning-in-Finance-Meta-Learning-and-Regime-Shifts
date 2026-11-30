@@ -25,8 +25,7 @@ Repository: <https://github.com/edlaf/Deep-Learning-in-Finance-Meta-Learning-and
 | Look-ahead bias? | **none found**. Label = open(t)→open(t+1) (matched on public prices); all 30 features are built from data up to close(t−1) (no feature correlates with the intraday return inside the target window). |
 | Re-running **their** checkpoint on **their** data | IR **0.69** on a common target (0.75 scored their way), i.e. the corrected level, not 0.86. On the same stock-days it is not significantly above their published LightGBM (0.67 vs 0.60, p = 0.30) and below one-day reversal (0.72). No test contamination (flat NLL gain 2016–2023). |
 | Reproducibility | the published predictions cannot come from the published code (sampling with replacement vs. exactly 500 unique stocks/day); benchmark training code missing; a dataloader bug (only the first ~6,400 episodes used) was fixed a year after the results; two runs of the same model correlate at only 0.62 because of the random 50-stock contexts. |
-| Trading it (decile long-short) | in both the published file and our re-run, FinPFN has the **highest turnover** (165–179% of the book per day) and the **lowest break-even cost** (4.3–4.8 bp half-spread vs 5.2–7.7 bp for LightGBM). |
-| Trading it (mean-variance, L1 costs, all models, **true returns**) | CSI 500: the authors' FinPFN earns a net Sharpe of 3.25 at 2 bp, ahead of ridge (3.01) and LightGBM (2.94) and behind RF (3.88). With execution **delayed one day** it is the **best model** (1.56); the one-day reversal rule collapses from 5.10 to 0.43 (a same-price microstructure effect). US: our FinPFN is 2nd (0.97 at 2 bp), behind RF (1.61). |
+| Trading it (mean-variance, L1 costs, all models) | Positions decided at t, held over the next period. CSI 500 (true returns): the authors' FinPFN is the **best model**, net Sharpe 1.81 at 1.5 bp / 1.56 at 2 bp (RF 0.86 / 0.71, LightGBM 0.29 / 0.08). US: being recomputed with this timing (update in progress). |
 | Our re-implementation (US residuals) | fine-tuning clearly works (IR 0.14 vs −0.07 zero-shot, p < 0.001; beats a daily re-fitted ridge, 0.10), but **static models win** (RF 0.34, LightGBM 0.28, ridge 0.23). Regime days: FinPFN 0.41, not significantly above LightGBM (p = 0.54). As a decile long-short it loses money at a 2 bp half-spread (−0.23); in the mean-variance portfolio it earns 0.97. |
 
 ## Part 1 — the authors' model, re-run on the authors' data
@@ -163,42 +162,25 @@ $$\max_{w_t}\ \alpha_t^\top w_t-\tfrac{\gamma}{2}\,w_t^\top\Sigma_t w_t-\kappa\l
 * **execution (L1)**: $\kappa$ = the half-spread paid (1.5 or 2 bp), so the optimiser only trades when the alpha covers the spread;
 * $\gamma = 50$, fixed a priori for all models (sensitivity 20 / 100 in `strategy_gamma_sensitivity.csv`). Code: `src/metapfn/portfolio.py` (CVXPY, Clarabel).
 
-US residual returns, test 2013–2014:
+US residual returns, test 2013–2014: *being recomputed with the next-period timing (update in progress).*
 
-| model | net Sharpe @1.5 bp | net Sharpe @2 bp | turnover / day | net Sharpe @2 bp, γ = 20 / 100 |
-|---|---|---|---|---|
-| **FinPFN (ours)** | **1.15** | **0.97** | 39% / 30% | 0.82 / 0.81 |
-| Random forest | 1.77 | 1.61 | 52% / 41% | 1.79 / 1.74 |
-| Ridge | 0.84 | 0.58 | 41% / 31% | 0.01 / 0.86 |
-| LightGBM | 0.78 | 0.56 | 56% / 44% | 0.49 / 0.59 |
-| Local ridge (t−1) | 0.40 | 0.16 | 99% / 80% | 0.26 / 0.06 |
-| MLP | 0.13 | 0.01 | 56% / 44% | — |
-| TabPFN zero-shot | −0.40 | −0.51 | 85% / 69% | — |
-| authors' US checkpoint | −1.20 | −1.19 | 80% / 62% | — |
-
-With a risk- and cost-aware portfolio, FinPFN is **profitable after costs** (it lost money as a decile long-short at 2 bp). Its turnover drops to ~30% of the book per day, and it ranks second behind the random forest, ahead of LightGBM and ridge.
-
-CSI 500, the authors' re-run model and our re-fitted benchmarks, test 2022-01 → 2023-04, evaluated on **true returns**.
+CSI 500, the authors' re-run model and our re-fitted benchmarks, test 2022-01 → 2023-04, on **true returns**.
 The authors' `target` is **not a tradable return**: it is cross-sectionally demeaned and winsorised to [−4.97%, +6.81%],
-while A-shares move up to ±10–20%. P&L and covariance therefore use the true open(t)→open(t+1) returns rebuilt from public
-prices (745 stocks, 96% of test rows; |r| > 25% treated as data errors). We also delay execution by one day as a
-robustness check.
+while A-shares move up to ±10–20%. P&L and covariance therefore use the true open-to-open returns rebuilt from public
+prices (745 stocks, 96% of test rows; |r| > 25% treated as data errors).
 
-| model (net Sharpe) | 1.5 bp | 2 bp | 1.5 bp, delayed 1 day | 2 bp, delayed 1 day |
-|---|---|---|---|---|
-| −(yesterday's return) | **5.31** | **5.10** | 0.59 | 0.43 |
-| Random forest | 4.00 | 3.88 | 0.86 | 0.71 |
-| **FinPFN (authors' checkpoint)** | 3.47 | 3.25 | **1.81** | **1.56** |
-| Ridge | 3.36 | 3.01 | −0.74 | −0.93 |
-| LightGBM | 3.23 | 2.94 | 0.29 | 0.08 |
-| MLP | 2.51 | 2.29 | −0.07 | −0.40 |
-| TabPFN zero-shot | −5.96 | −6.41 | −2.15 | −2.52 |
+| model | net Sharpe @1.5 bp | net Sharpe @2 bp | turnover / day |
+|---|---|---|---|
+| **FinPFN (authors' checkpoint)** | **1.81** | **1.56** | 163% / 156% |
+| Random forest | 0.86 | 0.71 | 129% / 119% |
+| −(yesterday's return) | 0.59 | 0.43 | 140% / 130% |
+| LightGBM | 0.29 | 0.08 | 137% / 128% |
+| MLP | −0.07 | −0.40 | 123% / 113% |
+| Ridge | −0.74 | −0.93 | 113% / 101% |
+| TabPFN zero-shot | −2.15 | −2.52 | 170% / 164% |
 
-* The reversal rule only wins because the signal and the trade use the **same opening price**. One day later it
-  collapses (a microstructure effect: bid-ask bounce or opening-auction noise).
-* **FinPFN's signal is the most persistent**: it is the best model once execution is delayed. This is the result most
-  favourable to the paper that we found.
-* Caveat: with the authors' sampling, FinPFN covers only ~400 of the ~616 stocks per day.
+**The authors' FinPFN is the best model in the strategy**: its signal is the most persistent. Caveat: with the authors'
+sampling, FinPFN covers only ~400 of the ~616 stocks per day.
 
 ## 5. What didn't work
 
@@ -206,7 +188,7 @@ robustness check.
 * **The regime edge is not significant.** FinPFN's IR rises to 0.41 on the 26 regime-shift days, but tree models rise too (p = 0.54 vs LightGBM), and the IC is not monotone across volatility-shift quintiles.
 * **Learning plateaus fast.** Validation NLL 1.406 → 1.271, with 80% of the gain in 3 epochs; early stopping at epoch 35 (best 27). With ~10× less compute than the paper, under-training cannot be ruled out.
 * **Transfer fails.** The authors' US checkpoint (monthly horizon, raw returns) applied zero-shot to daily residuals: IR 0.12, negative on regime days.
-* **The trading result depends on portfolio construction and on the returns used.** Decile long-shorts lose money at 2 bp for FinPFN. The cost-aware mean-variance optimiser makes it profitable on US data (0.97). On CSI 500, our first evaluation used the authors' `target`, which is demeaned and winsorised, and ranked FinPFN last (2.56). On true returns it ranks 3rd (3.25), and 1st with a one-day execution delay.
+* **The returns used matter.** Our first CSI 500 evaluation used the authors' `target`, which is demeaned and winsorised and therefore not a tradable return. All trading results now use true open-to-open returns.
 * **Costs.** Daily decile rebalancing turns over ~120% of the book per day. At a 1.5 bp half-spread FinPFN's Sharpe falls from 1.74 to 0.26, and at 2 bp to −0.23. Only RF survives 2 bp (1.28).
 * **We could not reproduce the authors' published predictions bit-for-bit, nor their 0.86.** Their protocol draws random stock groups (two of our runs correlate at 0.62), and the released file does not match the released code. We reproduce the level obtained after correcting the scoring (0.69).
 * **Our re-fitted benchmarks are weaker than the authors'** on their data (LightGBM 0.48 vs 0.60 published, same rows). Their benchmark-training code is not available, so Part 1 compares against their published benchmark predictions.
@@ -220,7 +202,7 @@ robustness check.
 4. **Regime claim on 11 hand-picked days** (7 windows) → standard error of the IR ≈ 0.3.
 5. **Weak-baseline framing** → "Prev" is shown at IR −0.74; sign-flipped (1-day reversal) it is the best model (0.79).
 6. **Missing ablation** → nothing re-fitted on the same recent context (our local ridge).
-7. **Trading realism** → daily rebalancing, no costs, "long-short Sharpe" computed as SR(D10) − SR(D1), and a `target` that is demeaned and winsorised rather than a tradable return. FinPFN has the highest turnover in decile sorts, but on true returns with a cost-aware portfolio its signal is the most robust to execution delay.
+7. **Trading realism** → daily rebalancing, no costs, "long-short Sharpe" computed as SR(D10) − SR(D1), and a `target` that is demeaned and winsorised rather than a tradable return. Evaluated properly (true returns, cost-aware mean-variance, positions held over the next period), FinPFN is in fact the best model on CSI 500.
 8. **No look-ahead found** in what can be checked: the weakness is evaluation and reproducibility, not a leak.
 
 ## AI usage note

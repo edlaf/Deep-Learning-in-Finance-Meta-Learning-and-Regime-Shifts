@@ -4,6 +4,7 @@ data:
   db_path: data/us_intraday.duckdb
   source: intraday
   intraday_dir: ../data_intraday
+  parquet_path: data/external/finpfn/30features_csi500.parquet
   ff_path: data/external/ff5_daily.parquet
   daily_parquet: data/processed/us_daily_resid.parquet
   panel_parquet: data/processed/panel.parquet
@@ -68,8 +69,6 @@ eval:
   shift_lag: 5
   n_boot: 1000
   boot_size: 200
-  n_deciles: 10
-  cost_bps: 2.0
   report_costs_bps:
   - 1.5
   - 2.0
