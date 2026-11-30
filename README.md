@@ -52,7 +52,7 @@ Same stock-days (324/day) and same target, against **their published** benchmark
 | −(yesterday's return) | **0.72** | 1.00 |
 
 * **Stability**: the same model on the same days, with only the random draw of the 50-stock groups changed, gives predictions that correlate at **0.62**. Our re-run correlates with their published file at 0.48.
-* **Trading**: FinPFN turns over **179%** of the book per day (benchmarks ≈150%). Its break-even half-spread is **4.3 bp**, against 5.2 for LightGBM, 6.2 for ridge and 6.9 for RF. Gross, FinPFN beats LightGBM (Sharpe 4.56 vs 4.22), but at **1.5 bp** it is already level (2.98 vs 3.00) and at **2 bp** behind (2.45 vs 2.59; ridge 3.33, RF 3.71).
+* **Trading** (mean-variance, true returns, positions held over the next period; §4b): the authors' FinPFN is the best model, net Sharpe 1.81 at 1.5 bp / 1.56 at 2 bp.
 * **Contamination**: the NLL gain over the base model is flat across 2016–2023 (0.106–0.125), so there is no sign that the checkpoint saw the test period. TabPFN v2 itself is pre-trained on synthetic data only.
 
 Outputs: `results/authors_repro/` (`table_reproduction.csv`, `same_rows_comparison.csv`, `stability.json`, `nll_by_year.csv`, `figures/`).

@@ -4,11 +4,12 @@
 |---|---|---|
 | 1–2 | Problem | 1 min |
 | 3–10 | Method: idea, objective, model layer by layer, axial attention, timing | 3.5 min (5–9 fast, details on request) |
-| 11–12 | What the paper reports; the strategy used for every model (mean-variance, L1 costs) | 1 min |
-| 13–16 | **Part 1**: their model re-run on their data, traded, contamination, mean-variance | 2 min |
-| 17–19 | **Part 2**: audit of the published predictions, look-ahead, forensics | 1.5 min |
-| 20–28 | **Part 3**: our implementation on US residual returns, results, costs, strategy, what didn't work | 2.5 min |
-| 29–30 | Critique, takeaways | 1 min |
+| 11–12 | What the paper reports; the single strategy (mean-variance, L1 costs, next-period holding) | 1 min |
+| 13–15 | **Part 1**: their model re-run on their data, contamination, strategy on true returns | 2 min |
+| 16–18 | **Part 2**: audit of the published predictions, look-ahead, forensics | 1.5 min |
+| 19–25 | **Part 3**: our implementation on US residual returns, results, strategy, what didn't work | 2.5 min |
+| 26–27 | Critique, takeaways | 1 min |
+| 28 | Appendix: top / bottom deciles | on request |
 
 **1. Title.** One sentence: "The paper proposes a model that re-learns the cross-section of returns every day from yesterday's data, without being retrained."
 
@@ -52,11 +53,11 @@
 ## Part 1 (slides 12–14), what to say
 * "We downloaded their data and their weights and re-ran their exact protocol." On a common target, their model gives 0.69, not 0.86. Against their own LightGBM, on the same stock-days, 0.67 vs 0.60, p = 0.30. Yesterday's return with its sign flipped gives 0.72.
 * The same model, run twice with a different random draw of the 50-stock groups, gives predictions correlated at only 0.62. The forecast for a stock depends on which other stocks were drawn with it.
-* Turnover is 179% of the book per day, the highest of all models, and the break-even half-spread is 4.3 bp, the lowest. It loses money at 5 bp.
+* In the strategy (true returns, positions held over the next period), their FinPFN is the best model: 1.56 at 2 bp, against 0.71 for RF. Our own FinPFN, fine-tuned on the same data, loses money.
 * Contamination test: the gain is flat across years, so the checkpoint did not see the test period. TabPFN is pre-trained on synthetic data only.
 
 
 ## Strategy (slides 12, 16, 26), what to say
 * Same portfolio for every model: maximise alpha·w − γ/2 · wᵀΣw − κ·|Δw|₁. Alpha is the model's z-score times a common IC times the stock's volatility. Σ is the shrunk covariance of realised returns. κ is the spread we actually pay, so the optimiser only trades when the alpha pays for it.
-* US: FinPFN goes from losing money (deciles) to a net Sharpe of 0.97 at 2 bp, second behind the random forest.
+* US: FinPFN is the only model that is profitable after costs (0.38 at 2 bp); every benchmark is negative, for every γ tested.
 * CSI, on **true** returns (their `target` is demeaned and winsorised, so it cannot be traded): with positions held over the next period, the authors' FinPFN is the best model (1.56 at 2 bp, against 0.71 for RF).

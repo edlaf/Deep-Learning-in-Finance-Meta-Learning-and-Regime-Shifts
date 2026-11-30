@@ -22,8 +22,6 @@
       \item $\gamma=50$, fixed a priori and identical for all models (sensitivity: 20, 100).
       \item \textbf{Timing}: $w_t$ uses only information available at $t$ and is \hl{held over the next period}
             $t{+}1\to t{+}2$: P\&L $=w_t^\top r_{t+1\to t+2}-\kappa\lVert w_t-w_{t-1}\rVert_1$. Solved daily with CVXPY (Clarabel).
-      \item vs.\ decile long-short: same signals, but \textbf{risk-aware} and \textbf{cost-aware} --- turnover falls
-            from $\approx$120--180\% to $\approx$30--50\% of the book per day.
     \end{itemize}
   \end{columns}
 \end{frame}
