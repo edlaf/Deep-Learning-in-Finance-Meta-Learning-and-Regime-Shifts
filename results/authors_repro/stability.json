@@ -1,0 +1,7 @@
+{
+  "corr_seed42_vs_seed7_finpfn_median": 0.6172952340377004,
+  "corr_ours_vs_published_finpfn_median": 0.4759362678227598,
+  "n_dates": 301,
+  "unique_stocks_per_day": 400.7308970099668,
+  "same_rows_stocks_per_day": 324.4651162790698
+}

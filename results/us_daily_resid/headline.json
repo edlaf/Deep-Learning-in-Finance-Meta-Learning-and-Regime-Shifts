@@ -1,0 +1,178 @@
+{
+  "n_test_days": 503,
+  "n_regime_days": 26,
+  "regime_days": [
+    "2013-01-15",
+    "2013-02-15",
+    "2013-02-22",
+    "2013-02-25",
+    "2013-02-26",
+    "2013-03-06",
+    "2013-03-07",
+    "2013-03-08",
+    "2013-04-25",
+    "2013-05-02",
+    "2013-07-03",
+    "2013-12-11",
+    "2013-12-12",
+    "2013-12-27",
+    "2013-12-31",
+    "2014-02-14",
+    "2014-04-10",
+    "2014-04-21",
+    "2014-04-22",
+    "2014-04-23",
+    "2014-04-24",
+    "2014-08-05",
+    "2014-11-13",
+    "2014-12-26",
+    "2014-12-29",
+    "2014-12-30"
+  ],
+  "IR_all": {
+    "finpfn": 0.1441,
+    "tabpfn": -0.0686,
+    "ridge_local": 0.1008,
+    "lgbm": 0.2772,
+    "ridge": 0.2323,
+    "mlp": 0.1457,
+    "rf": 0.3359,
+    "finpfn_authors_us": 0.1167,
+    "prev": -0.1568,
+    "prev_year": -0.0944
+  },
+  "IR_regime": {
+    "finpfn": 0.4062,
+    "tabpfn": -0.0403,
+    "ridge_local": 0.314,
+    "lgbm": 0.3688,
+    "ridge": 0.143,
+    "mlp": -0.0544,
+    "rf": 0.4297,
+    "finpfn_authors_us": -0.0803,
+    "prev": -0.0333,
+    "prev_year": -0.1479
+  },
+  "mean_IC_all": {
+    "finpfn": 0.0103,
+    "tabpfn": -0.00471,
+    "ridge_local": 0.00712,
+    "lgbm": 0.01934,
+    "ridge": 0.01649,
+    "mlp": 0.01014,
+    "rf": 0.02469,
+    "finpfn_authors_us": 0.00794,
+    "prev": -0.01085,
+    "prev_year": -0.00679
+  },
+  "p_value_finpfn_better": {
+    "tabpfn": {
+      "all_days": 0.0,
+      "regime_days": 0.059
+    },
+    "ridge_local": {
+      "all_days": 0.2202,
+      "regime_days": 0.442
+    },
+    "lgbm": {
+      "all_days": 0.9886,
+      "regime_days": 0.537
+    },
+    "ridge": {
+      "all_days": 0.9398,
+      "regime_days": 0.2268
+    },
+    "mlp": {
+      "all_days": 0.489,
+      "regime_days": 0.0524
+    },
+    "rf": {
+      "all_days": 1.0,
+      "regime_days": 0.7678
+    },
+    "finpfn_authors_us": {
+      "all_days": 0.287,
+      "regime_days": 0.04
+    },
+    "prev": {
+      "all_days": 0.0,
+      "regime_days": 0.0538
+    },
+    "prev_year": {
+      "all_days": 0.0002,
+      "regime_days": 0.0406
+    }
+  },
+  "sharpe_long_short_gross": {
+    "finpfn": 1.74,
+    "tabpfn": 0.688,
+    "ridge_local": 1.699,
+    "lgbm": 1.916,
+    "ridge": 1.869,
+    "mlp": 1.243,
+    "rf": 3.099,
+    "finpfn_authors_us": -0.333,
+    "prev": -0.303,
+    "prev_year": -0.597
+  },
+  "sharpe_long_short_net": {
+    "finpfn": -0.233,
+    "tabpfn": -1.987,
+    "ridge_local": -1.241,
+    "lgbm": -0.058,
+    "ridge": -0.28,
+    "mlp": -0.904,
+    "rf": 1.284,
+    "finpfn_authors_us": -3.029,
+    "prev": -3.272,
+    "prev_year": -0.795
+  },
+  "turnover_pct_of_book": {
+    "finpfn": 116.8,
+    "tabpfn": 165.7,
+    "ridge_local": 170.2,
+    "lgbm": 123.3,
+    "ridge": 115.1,
+    "mlp": 125.4,
+    "rf": 120.1,
+    "finpfn_authors_us": 154.8,
+    "prev": 170.0,
+    "prev_year": 12.1
+  },
+  "sharpe_at_1.5bp": {
+    "finpfn": 0.261,
+    "tabpfn": -1.318,
+    "ridge_local": -0.505,
+    "lgbm": 0.436,
+    "ridge": 0.258,
+    "mlp": -0.367,
+    "rf": 1.737,
+    "finpfn_authors_us": -2.355,
+    "prev": -2.53,
+    "prev_year": -0.746
+  },
+  "sharpe_at_2bp": {
+    "finpfn": -0.233,
+    "tabpfn": -1.987,
+    "ridge_local": -1.241,
+    "lgbm": -0.058,
+    "ridge": -0.28,
+    "mlp": -0.904,
+    "rf": 1.284,
+    "finpfn_authors_us": -3.029,
+    "prev": -3.272,
+    "prev_year": -0.795
+  },
+  "breakeven_half_spread_bp": {
+    "finpfn": 1.76,
+    "tabpfn": 0.51,
+    "ridge_local": 1.16,
+    "lgbm": 1.94,
+    "ridge": 1.74,
+    "mlp": 1.16,
+    "rf": 3.41,
+    "finpfn_authors_us": -0.25,
+    "prev": -0.2,
+    "prev_year": -6.03
+  }
+}

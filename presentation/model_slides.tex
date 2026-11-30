@@ -1,0 +1,148 @@
+% ======================================================================
+% THE MODEL, LAYER BY LAYER  (facts from tabpfn==2.0.8 source + checkpoint config;
+% see architecture_notes.md). Shapes for our US run: F = 45 features, k = 50 stocks.
+% ======================================================================
+\begin{frame}{The model, layer by layer (1/4): from a table to tokens}
+  \begin{columns}[T]
+    \column{0.47\textwidth}
+    \centering
+    \begin{tikzpicture}[x=0.52cm,y=0.42cm,font=\scriptsize]
+      % grid: rows = stocks (context then query), columns = feature groups + target
+      \foreach \r in {0,...,5} \foreach \c in {0,...,4} {
+        \pgfmathsetmacro{\isq}{\r<3 ? 0 : 1}
+        \ifnum\c=4
+          \ifdim\isq pt=0pt \fill[fin!35] (\c,-\r) rectangle ++(0.92,-0.85); \else \fill[bad!20] (\c,-\r) rectangle ++(0.92,-0.85); \fi
+        \else
+          \ifdim\isq pt=0pt \fill[fin!12] (\c,-\r) rectangle ++(0.92,-0.85); \else \fill[abl!15] (\c,-\r) rectangle ++(0.92,-0.85); \fi
+        \fi }
+      \node[anchor=south] at (0.46,0.1) {$g_1$}; \node[anchor=south] at (1.46,0.1) {$g_2$};
+      \node[anchor=south] at (2.46,0.1) {$\cdots$}; \node[anchor=south] at (3.46,0.1) {$g_{23}$};
+      \node[anchor=south] at (4.46,0.1) {$y$};
+      \draw[decorate,decoration={brace,amplitude=3pt}] (-0.2,-2.85) -- (-0.2,0) node[midway,left=3pt,align=right] {context\\50 rows\\(day $t{-}1$)};
+      \draw[decorate,decoration={brace,amplitude=3pt}] (-0.2,-5.85) -- (-0.2,-3) node[midway,left=3pt,align=right] {query\\50 rows\\(day $t$)};
+      \node[align=center, text=bad, font=\tiny] at (4.46,-6.55) {$y$ = NaN};
+      \node[align=center] at (2,-7.6) {every cell = one token $\in\mathbb R^{192}$};
+    \end{tikzpicture}
+    \par\vspace{1mm}
+    \raggedright\scriptsize\textbf{Shapes, one episode} (45 features)\par\vspace{0.5mm}
+    \begin{tabular}{@{}ll@{}}\toprule
+      raw input & $X$: $100\times45$, \ $y$: 50 (context)\\
+      embedded $=H^{(0)}$ & $100\times\mathbf{24}\times\mathbf{192}$ (hidden state)\\
+      after 12 layers & $100\times24\times192$ (same shape)\\
+      query rows, target col. & $50\times192$\\
+      output head & $50\times5000$ logits $\to$ \textbf{50 forecasts}\\\bottomrule
+    \end{tabular}\\[0.5mm]
+    192 $=$ width of every token (\texttt{emsize}), not an output.
+    \column{0.51\textwidth}\scriptsize
+    \textbf{\footnotesize From raw table to tokens}
+
+    \begin{enumerate}
+      \item \textbf{Feature groups}: two \emph{neighbouring features of the same stock-day} share a token (\texttt{features\_per\_group}$=2$)
+            $\Rightarrow$ 23 columns + 1 target $=24$. Like ViT patches; halves the tokens, $\approx$4$\times$ cheaper feature attention ---
+            but pairs follow the arbitrary column order.\\ \muted{($t{-}1$ vs.\ $t$ are different \emph{rows}, never one token.)}
+      \item \textbf{x-encoder}: NaN $\to$ value + flag, standardise on context rows, \texttt{Linear(4$\to$192)}.
+      \item \textbf{Feature identity}: random 48-d vector per column $\to$ \texttt{Linear(48$\to$192)}.
+      \item \textbf{y-encoder}: $(y,\ \mathbf{1}_{\text{NaN}})\to$ \texttt{Linear(2$\to$192)} (rank-1: no extra information);
+            query $y$ = NaN. This token is the \hl{workspace where the forecast is built}: it reads its own features and the context's $y$ tokens.
+      \item No row position encoding $\Rightarrow$ \hl{stock order irrelevant}.
+    \end{enumerate}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The model, layer by layer (2/4): one of the 12 encoder layers}
+  \begin{columns}[T]
+    \column{0.43\textwidth}
+    \centering
+    \begin{tikzpicture}[font=\scriptsize, node distance=3.2mm,
+        b/.style={draw=mute, rounded corners=2pt, minimum width=44mm, minimum height=6mm, align=center},
+        a/.style={-{Latex[length=1.6mm]}, thick}]
+      \node[b] (in) {$H^{(\ell-1)}$ \quad \texttt{(B, 100, 24, 192)}};
+      \node[b, fill=fin!12, below=of in] (fa) {MHA across \textbf{columns} (within a row)\\$H\leftarrow \mathrm{LN}(H+\mathrm{MHA}_{\text{feat}}(H))$};
+      \node[b, fill=abl!15, below=of fa] (ia) {MHA across \textbf{rows} (within a column)\\$H\leftarrow \mathrm{LN}(H+\mathrm{MHA}_{\text{items}}(H))$};
+      \node[b, fill=soft, below=of ia] (ml) {MLP $192\!\to\!768\!\to\!192$, GELU\\$H\leftarrow \mathrm{LN}(H+\mathrm{MLP}(H))$};
+      \node[b, below=of ml] (out) {$H^{(\ell)}$};
+      \draw[a] (in)--(fa); \draw[a] (fa)--(ia); \draw[a] (ia)--(ml); \draw[a] (ml)--(out);
+    \end{tikzpicture}
+    \column{0.55\textwidth}\footnotesize
+    \begin{itemize}
+      \item \textbf{Post-norm} residual blocks (\texttt{pre\_norm=False}); LayerNorm \emph{without} learnable scale/shift, $\varepsilon=10^{-5}$.
+      \item \textbf{Attention}: 6 heads $\times$ 32 dims, $W_{qkv}\in\mathbb R^{3\times6\times32\times192}$, $W_o\in\mathbb R^{6\times32\times192}$, \textbf{no biases};
+            $\mathrm{softmax}(QK^\top/\sqrt{32})V$.
+      \item \textbf{Across columns}: the 24 tokens of a stock talk to each other (features $\leftrightarrow$ target).
+      \item \textbf{Across rows --- the in-context learning step}:
+        \begin{itemize}\scriptsize
+          \item context rows attend to context rows;
+          \item query rows attend \textbf{only to context rows}, never to other query rows
+                $\Rightarrow$ one stock's forecast cannot see another stock's today.
+        \end{itemize}
+      \item MLP weights without bias; residual MLP output zero-initialised.
+      \item \textbf{Per layer}: $147{,}456$ (feature attn) $+$ $147{,}456$ (row attn) $+$ $294{,}912$ (MLP) $=589{,}824$ params.
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+\input{attention_slide.tex}
+
+\begin{frame}{The model, layer by layer (3/4): output head, loss, parameter count}
+  \begin{columns}[T]
+    \column{0.58\textwidth}\footnotesize
+    \textbf{Readout}: after layer 12, take the token in the \textbf{target column of each query row}, $z_i=H^{(12)}_{i,y}\in\mathbb R^{192}$:
+    \[ \ell_i = W_2\,\mathrm{GELU}(W_1 z_i + b_1)+b_2 \in\mathbb R^{5000}\qquad(192\to768\to5000)\]
+    \textbf{Bar distribution}: 5000 fixed bins $[c_{b-1},c_b)$ on the z-scored return axis, $p=\mathrm{softmax}(\ell_i)$,
+    \[ q_\theta(y)=\frac{p_b}{c_b-c_{b-1}}\quad (y\in\text{bin } b),\]
+    plus half-normal tails on the two outer bins.\\[1mm]
+    \textbf{Loss}: $\mathcal L=-\frac1{k}\sum_{i}\log q_\theta(\tilde r_{i,t+1})$, averaged over episodes.\\[1mm]
+    \textbf{Forecast}: $\hat r_i=\mathbb E_{q_\theta}[y]=\sum_b p_b\,\bar c_b$ (we rank on the mean; the paper reports the \emph{median}).
+    Uncertainty for free: $\mathrm{sd}_{q_\theta}$ per stock.
+    \column{0.4\textwidth}\scriptsize
+    \centering
+    \begin{tabular}{@{}lr@{}}\toprule
+      block & params\\\midrule
+      x-encoder (4$\to$192) & 768\\
+      y-encoder (2$\to$192) & 576\\
+      feature emb.\ (48$\to$192) & 9{,}408\\
+      12 encoder layers & 7{,}077{,}888\\
+      decoder (192$\to$768$\to$5000) & 3{,}993{,}224\\\midrule
+      \textbf{total} & \textbf{11{,}081{,}864}\\\bottomrule
+    \end{tabular}\\[2mm]
+    \raggedright 36\% of the weights sit in the output head.\\[1mm]
+    Tokens per episode: $100\times24=2{,}400$ (ours, 45 features); $100\times16=1{,}600$ (authors, 30 features).
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The model, layer by layer (4/4): regularisation and optimisation}
+  \begin{columns}[T]
+    \column{0.47\textwidth}\scriptsize
+    \textbf{Regularisation --- what is (not) there}\\[1mm]
+    \begin{tabular}{@{}p{0.55\linewidth}p{0.4\linewidth}@{}}\toprule
+      dropout (attn, MLP, residual) & \bad{0.0}\\
+      layer dropout & off (12/12 layers)\\
+      weight decay & \bad{0} (library default)\\
+      LayerNorm scale/shift & none\\
+      label noise / smoothing & none\\\midrule
+      \multicolumn{2}{@{}p{0.95\linewidth}@{}}{implicit only: early stopping on validation NLL, grad-norm clip 1.0, tiny lr, strong pre-trained prior}\\\bottomrule
+    \end{tabular}\\[2mm]
+    \begin{tabular}{@{}lll@{}}\toprule
+      & \textbf{authors} & \textbf{ours}\\\midrule
+      optimiser & AdamW-SF & AdamW-SF\\
+      lr & $3{\cdot}10^{-5}$ & $3{\cdot}10^{-5}$\\
+      $\beta_1,\beta_2,\epsilon$ & .9, .999, $10^{-8}$ & same\\
+      episodes / step & 64 & 16\\
+      steps & $\le$100/ep., $\le$100 ep. & 25/ep., 35 ep.\\
+      precision & fp16 autocast & fp32 (MPS)\\
+      early stop & adaptive 20--100 & patience 8\\\bottomrule
+    \end{tabular}
+    \column{0.5\textwidth}\scriptsize
+    \textbf{Adam} (per weight; gradient $g_t$, lr $\eta$):
+    \[ m_t=\beta_1 m_{t-1}+(1-\beta_1)g_t \qquad v_t=\beta_2 v_{t-1}+(1-\beta_2)g_t^2\]
+    \[ \theta_t=\theta_{t-1}-\eta\,\hat m_t/(\sqrt{\hat v_t}+\epsilon)\qquad \hat m,\hat v:\ \text{bias-corrected}\]
+    \textbf{AdamW}: weight decay \emph{decoupled} from the gradient, applied to the weights:
+    $\theta_t \leftarrow \theta_t-\eta\lambda\,\theta_{t-1}$ (in Adam+L2, $\lambda\theta$ is added to $g_t$ and rescaled by $\sqrt{v_t}$).
+    Here $\lambda=0$ $\Rightarrow$ \hl{AdamW $\equiv$ Adam}.\\[1.5mm]
+    \textbf{Schedule-free} (Defazio et al., 2024): no learning-rate schedule. Three sequences:
+    gradients at $y_t=(1-\beta_1)z_t+\beta_1x_t$; the fast iterate $z_t$ takes the Adam step;
+    the evaluated weights $x_t$ are a running (weighted) average of $z_t$
+    $\Rightarrow$ \texttt{optimizer.train()} / \texttt{optimizer.eval()}.\\[1.5mm]
+    \textbf{Gradient clipping}: $g\leftarrow g\cdot\min(1, 1/\|g\|_2)$.
+  \end{columns}
+\end{frame}

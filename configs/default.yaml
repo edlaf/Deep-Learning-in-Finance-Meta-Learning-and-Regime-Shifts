@@ -1,0 +1,65 @@
+# Headline experiment - US equities, DAILY horizon, residualised returns.
+# Source: 15-minute bars (2010-2014) aggregated to daily; only stocks present on
+# every day are kept (mild look-ahead / survivorship bias, see README).
+name: us_daily_resid
+results_dir: results
+
+data:
+  source: intraday
+  db_path: data/us_intraday.duckdb
+  intraday_dir: ../data_intraday            # folder of YYYYMMDD.csv (not committed)
+  ff_path: data/external/ff5_daily.parquet  # Fama-French 5 daily factors (for betas)
+  daily_parquet: data/processed/us_daily_resid.parquet
+  panel_parquet: data/processed/panel.parquet
+  warmup_days: 120
+  feature_norm: paper       # median imputation, winsorise 1%/99%, cross-sectional z-score (paper Sec. 4)
+  winsor: 0.01
+
+split:                        # chronological
+  train_start: "2010-01-01"   # train : 2010-06 (after warm-up) -> 2012-06
+  valid_start: "2012-07-01"   # valid : 2012-07 -> 2012-12   (early stopping only)
+  test_start:  "2013-01-01"   # test  : 2013-01 -> 2014-12   (touched once, at the end)
+  test_end: null
+
+episode:
+  seq_len: 100                # official code: 50 context + 50 query stocks
+  n_past: 1                   # context = previous trading day
+
+train:
+  base_checkpoint: models/tabpfn-v2-regressor.ckpt
+  output_checkpoint: models/finpfn_us_resid/best.ckpt   # best validation NLL (used for prediction)
+  checkpoint_dir: models/finpfn_us_resid                # + last.ckpt, epoch_XXX.ckpt, last_state.pt
+  save_every: 5
+  resume: false               # or: python -m metapfn.pipeline --stages train --resume
+  device: auto
+  seed: 42
+  learning_rate: 3.0e-5       # paper's config
+  batch_size: 16              # paper: 64 on GPU; reduced for a laptop
+  steps_per_epoch: 25         # paper: 100
+  max_epochs: 40              # paper: 100
+  patience: 8
+  time_limit_min: 60
+  n_valid_dates: 120
+  n_valid_groups: 4
+
+predict:
+  n_repeats: 3
+  batch_size: 64
+  zero_shot_tabpfn: true
+  extra_checkpoints:
+    finpfn_authors_us: models/finpfn_90feats_us.ckpt   # optional (scripts/fetch_checkpoints.py --authors)
+
+baselines:
+  models: [ridge, lgbm, rf, mlp, ridge_local, prev, prev_year]
+  max_train_rows: 400000
+
+eval:
+  regime_method: realized
+  regime_quantile: 0.95
+  vol_window: 5
+  shift_lag: 5
+  n_boot: 1000
+  boot_size: 200
+  n_deciles: 10
+  cost_bps: 2.0                 # half-spread (bp) paid on every unit traded, net curves
+  report_costs_bps: [1.5, 2.0]  # net Sharpe reported at these half-spreads

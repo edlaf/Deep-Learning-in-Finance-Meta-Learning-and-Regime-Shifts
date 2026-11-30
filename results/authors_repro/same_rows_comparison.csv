@@ -1,0 +1,9 @@
+,IR_all,IR_regime,p_rerun_better
+FinPFN re-run (median),0.6731,0.8462,
+FinPFN re-run (mean),0.4852,0.3429,0.0038
+FinPFN published (median),0.5712,1.5455,0.0622
+LightGBM published,0.5991,0.3802,0.3028
+Ridge published,0.5244,0.5435,0.044
+MLP published,0.5286,0.6118,0.0252
+RF published,0.4525,0.389,0.0118
+-(yesterday's return),0.7244,1.0678,1.0

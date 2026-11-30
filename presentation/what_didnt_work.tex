@@ -1,0 +1,11 @@
+\begin{itemize}
+  \item \textbf{The headline claim did not replicate.} FinPFN (IR 0.14) loses to RF / LightGBM / ridge on all days;
+        one-sided test of FinPFN $>$ LightGBM: $p=0.99$.
+  \item \textbf{Regime edge not significant}: 26 days, IR 0.41 but tree models rise too; quintiles of the vol shift show no trend.
+  \item \textbf{Learning plateaus fast}: validation NLL 1.406 $\to$ 1.271, 80\% of the gain in 3 epochs; train NLL stays $\approx$1.30
+        (875 steps $\times$ 16 episodes vs.\ $\sim$10k $\times$ 64 in the paper --- we cannot rule out under-training).
+  \item \textbf{Transfer fails}: the authors' US checkpoint (monthly, raw returns) used zero-shot here: IR 0.12, negative on regime days.
+  \item \textbf{Costs}: $\approx$120\% turnover/day; FinPFN Sharpe 1.74 gross $\to$ 0.26 at 1.5\,bp $\to$ $-0.23$ at 2\,bp; only RF survives 2\,bp.
+  \item \textbf{Engineering}: LightGBM + torch OpenMP clash (segfault), TabPFN memory estimation unsupported on MPS,
+        \texttt{TabPFNRegressor.fit} re-reading the 44\,MB checkpoint at every call.
+\end{itemize}

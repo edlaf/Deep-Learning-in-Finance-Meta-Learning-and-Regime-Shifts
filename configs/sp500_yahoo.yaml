@@ -1,0 +1,60 @@
+# Headline experiment: daily US equities (current S&P 500 constituents).
+name: sp500_daily
+results_dir: results
+
+data:
+  source: yahoo
+  db_path: data/market.duckdb
+  universe: sp500
+  start: "2004-01-01"
+  end: "2025-11-29"          # fixed so that the run is reproducible
+  min_price: 2.0
+  min_dollar_volume: 1.0e+6
+  max_abs_return: 0.5
+  feature_norm: paper       # median imputation, winsorise 1%/99%, cross-sectional z-score (paper Sec. 4)
+  winsor: 0.01
+
+split:                        # chronological, mirrors the paper's CSI500 design
+  train_start: "2006-01-01"   # train : 2006-2018  (meta-training episodes)
+  valid_start: "2019-01-01"   # valid : 2019-2020  (early stopping only)
+  test_start:  "2021-01-01"   # test  : 2021-01 -> 2025-11 (never touched before evaluation)
+  test_end: null
+
+episode:
+  seq_len: 100                # as in the official code: 50 context + 50 query stocks
+  n_past: 1                   # context = the previous trading day
+
+train:
+  base_checkpoint: models/tabpfn-v2-regressor.ckpt
+  output_checkpoint: models/finpfn_sp500.ckpt
+  device: auto
+  seed: 42
+  learning_rate: 3.0e-5       # paper's config
+  batch_size: 16              # paper: 64 (GPU); reduced for a laptop
+  steps_per_epoch: 25         # paper: 100
+  max_epochs: 40              # paper: 100
+  patience: 8
+  time_limit_min: 75
+  n_valid_dates: 120
+  n_valid_groups: 4
+
+predict:
+  n_repeats: 3
+  batch_size: 64
+  zero_shot_tabpfn: true
+  extra_checkpoints:
+    finpfn_authors_us: models/finpfn_90feats_us.ckpt   # optional, see scripts/fetch_checkpoints.py
+
+baselines:
+  models: [ridge, lgbm, rf, mlp, ridge_local, prev, prev_year]
+  max_train_rows: 400000
+
+eval:
+  regime_method: realized
+  regime_quantile: 0.95
+  vol_window: 5
+  shift_lag: 5
+  n_boot: 1000
+  boot_size: 200
+  n_deciles: 10
+  cost_bps: 5.0

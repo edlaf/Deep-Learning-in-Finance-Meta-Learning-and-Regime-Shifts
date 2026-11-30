@@ -1,0 +1,29 @@
+# Smoke test (~10 min on a laptop): 100 random S&P 500 names, short training.
+name: quick
+results_dir: results
+data:
+  source: yahoo
+  db_path: data/market_quick.duckdb
+  universe: sp500
+  max_tickers: 100
+  start: "2015-01-01"
+  end: "2025-11-29"
+split:
+  train_start: "2016-01-01"
+  valid_start: "2021-01-01"
+  test_start: "2023-01-01"
+train:
+  output_checkpoint: models/finpfn_quick.ckpt
+  batch_size: 8
+  steps_per_epoch: 10
+  max_epochs: 4
+  patience: 2
+  n_valid_dates: 30
+  n_valid_groups: 1
+predict:
+  n_repeats: 1
+baselines:
+  models: [ridge, lgbm, ridge_local, prev, prev_year]
+  max_train_rows: 100000
+eval:
+  n_boot: 200

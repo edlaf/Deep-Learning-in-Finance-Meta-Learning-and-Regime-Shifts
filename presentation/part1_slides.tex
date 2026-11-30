@@ -1,0 +1,76 @@
+% ================= PART 1: THEIR model, THEIR data, THEIR protocol =================
+\begin{frame}{Part 1 --- Re-running \emph{their} model on \emph{their} data}
+  \begin{columns}[T]
+    \column{0.5\textwidth}\footnotesize
+    \textbf{Inputs, all from the authors}: CSI\,500 dataset (OneDrive, 1.04M stock-days, 30 features),
+    fine-tuned weights \texttt{finpfn\_30feats\_csi500.ckpt}, their protocol re-implemented
+    (random 50-stock groups with replacement, seed 42, \texttt{TabPFNRegressor} defaults). 301 test days, 86 min on a laptop GPU.\\[2mm]
+    \begin{tabular}{@{}lrr@{}}\toprule
+      FinPFN, re-run & IR & IR regime\\\midrule
+      scored the paper's way & 0.75 & 0.71\\
+      scored on a common target & \hl{0.69} & 0.69\\
+      published (as reported) & 0.86 & 0.89\\
+      published (common target) & 0.68 & --\\\bottomrule
+    \end{tabular}\\[1mm]
+    \muted{We reproduce the \emph{corrected} level, not the headline.}
+    \column{0.48\textwidth}\footnotesize
+    \textbf{Same stock-days (324/day), same target, vs.\ their published benchmarks}\\[1mm]
+    \resizebox{\linewidth}{!}{\begin{tabular}{@{}lrr@{}}\toprule
+      model & IR & $p$(re-run better)\\\midrule
+      \hl{FinPFN re-run (median)} & \hl{0.67} & --\\
+      FinPFN re-run (mean) & 0.49 & 0.004\\
+      LightGBM (published) & 0.60 & \bad{0.30}\\
+      MLP / Ridge (published) & 0.53 / 0.52 & 0.03 / 0.04\\
+      RF (published) & 0.45 & 0.01\\
+      $-$(yesterday's return) & \textbf{0.72} & 1.00\\\bottomrule
+    \end{tabular}}\\[2mm]
+    Same model, two random draws of the 50-stock groups: predictions correlate at \bad{0.62} only.
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Part 1 --- Their model, traded: turnover and the spread}
+  \begin{columns}[T]
+    \column{0.52\textwidth}
+    \includegraphics[width=\textwidth]{../results/authors_repro/figures/sharpe_vs_cost.png}
+    \column{0.47\textwidth}
+    \includegraphics[width=\textwidth]{../results/authors_repro/figures/turnover.png}\\[1mm]
+    \footnotesize
+    \begin{itemize}
+      \item FinPFN trades \bad{179\%} of the book per day (benchmarks $\approx$150\%): random contexts move forecasts daily.
+      \item Lowest break-even: \bad{4.3\,bp} half-spread vs.\ 5.2 (LGBM), 6.2 (ridge), 6.9 (RF).
+      \item Gross Sharpe FinPFN 4.56 $>$ LGBM 4.22, but at \textbf{1.5\,bp}: 2.98 vs 3.00 and at \textbf{2\,bp}: \bad{2.45} vs 2.59 (ridge 3.33, RF 3.71).
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Part 1 --- Did the released checkpoint see the test period?}
+  \begin{columns}[c]
+    \column{0.55\textwidth}
+    \includegraphics[width=\textwidth]{../results/authors_repro/figures/contamination.png}
+    \column{0.43\textwidth}\footnotesize
+    \begin{itemize}
+      \item Base model TabPFN v2: pre-trained on \textbf{synthetic data only} (Hollmann et al., \emph{Nature} 2025) --- no market data.
+      \item Fine-tuned checkpoint: NLL gain over the base model is \hl{flat across years} (0.106--0.125),
+            not larger in train years than in 2022--23 $\Rightarrow$ \textbf{no sign of test contamination}.
+      \item Git: checkpoint + results committed 2025-06-16; ``\emph{correct sampling error in dataloader}'' on 2026-07-01
+            (old code used only the first 6{,}400 episodes $\approx$ 2016--18). Undisclosed, but its effect is not visible here.
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+
+\begin{frame}{Part 1 --- Their model in the mean-variance strategy (L1 costs)}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \includegraphics[width=\textwidth]{../results/authors_repro/figures/strategy_sharpe.png}
+    \column{0.5\textwidth}
+    \includegraphics[width=\textwidth]{../results/authors_repro/figures/strategy_cumulative.png}\\[1mm]
+    \footnotesize
+    \begin{itemize}
+      \item Same optimiser, same $\gamma$, same $IC_{ref}$ for all: FinPFN net Sharpe \bad{2.78} (1.5\,bp) / \bad{2.56} (2\,bp) ---
+            \textbf{weakest trained model}; ridge 4.16, RF 4.40, LightGBM 3.87 at 2\,bp.
+      \item $-$(yesterday's return): \textbf{4.73}. Random contexts $\Rightarrow$ FinPFN still trades 136\% of the book per day.
+      \item Caveat: their sampling covers only $\approx$400 of $\approx$616 stocks per day.
+    \end{itemize}
+  \end{columns}
+\end{frame}

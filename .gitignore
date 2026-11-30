@@ -1,0 +1,36 @@
+# data (vendor / large) - rebuilt by `make data`
+data/*.duckdb
+data/*.duckdb.wal
+data/processed/
+!data/sample/
+# model weights (~44 MB each): public ones via `make checkpoints`; ours (best.ckpt) is committed
+models/*.ckpt
+models/finpfn_us_resid/*
+!models/finpfn_us_resid/best.ckpt
+# run outputs: keep tables, figures and the prediction files needed to recompute every metric
+results/*/*.parquet
+!results/us_daily_resid/all_predictions.parquet
+!results/us_daily_resid/strategy_daily.parquet
+!results/authors_repro/protocol_seed42.parquet
+!results/authors_repro/protocol_seed7.parquet
+!results/authors_repro/benchmarks.parquet
+logs/
+# python / tooling
+__pycache__/
+*.egg-info/
+.ipynb_checkpoints/
+.pytest_cache/
+.DS_Store
+# latex
+presentation/*.aux
+presentation/*.log
+presentation/*.nav
+presentation/*.out
+presentation/*.snm
+presentation/*.toc
+presentation/*.vrb
+presentation/*.fls
+presentation/*.fdb_latexmk
+# authors' data and predictions (downloaded by scripts, not ours to redistribute)
+data/external/finpfn/
+data/external/finpfn_perf_csi500.csv.gz

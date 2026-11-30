@@ -1,0 +1,5 @@
+,rank corr. with authors' label
+open(t) -> open(t+1),0.724
+close(t-1) -> close(t),0.566
+close(t) -> close(t+1),0.04
+open(t+1) -> open(t+2),-0.059

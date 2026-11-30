@@ -1,0 +1,5 @@
+,FinPFN (median),FinPFN (mean),LightGBM,Ridge,MLP,prev_target
+gap close(t-1)->open(t)  [known at open],-0.116,-0.2044,-0.1462,-0.1915,-0.1272,0.2328
+intraday open(t)->close(t)  [inside target],0.04,0.0351,0.034,0.0288,0.03,-0.0609
+overnight close(t)->open(t+1)  [inside target],0.0362,-0.0293,0.0339,0.0173,0.035,-0.0153
+intraday t-1  [past],-0.1936,-0.1807,-0.3275,-0.3394,-0.3173,0.642

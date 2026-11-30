@@ -1,0 +1,33 @@
+\begin{frame}{How attention works on a 3-D tensor: axial attention}
+  \begin{columns}[T]
+    \column{0.38\textwidth}
+    \centering
+    \begin{tikzpicture}[x=0.5cm,y=0.36cm,font=\scriptsize]
+      \foreach \r in {0,...,7} \foreach \c in {0,...,4} {
+        \pgfmathsetmacro{\q}{\r<4 ? 0 : 1}
+        \ifdim\q pt=0pt \fill[fin!12] (\c,-\r) rectangle ++(0.9,-0.82); \else \fill[abl!15] (\c,-\r) rectangle ++(0.9,-0.82); \fi }
+      % row attention example: one row highlighted
+      \draw[very thick, fin] (-0.08,-5.0) rectangle (4.98,-5.86);
+      \node[anchor=north, fin] at (2.4,-9.2) {\textbf{(1) across columns}: one row = 24 tokens};
+      % column attention example: target column
+      \draw[very thick, bad] (3.92,0.08) rectangle (4.98,-7.9);
+      \node[anchor=north, bad] at (2.4,-10.4) {\textbf{(2) across rows}: one column = 100 tokens};
+      \draw[-{Latex}, bad, thick] (5.1,-6.6) to[bend right=40] (5.1,-1.2);
+      \node[anchor=south] at (2.4,0.15) {24 columns (23 feature pairs + $y$)};
+      \node[rotate=90, anchor=south] at (-0.3,-1.9) {context $t{-}1$};
+      \node[rotate=90, anchor=south] at (-0.3,-5.9) {query $t$};
+      \node at (2.4,-8.6) {each cell $\in\mathbb R^{192}$};
+    \end{tikzpicture}
+    \column{0.6\textwidth}\scriptsize
+    Attention needs a \emph{sequence} of vectors $\Rightarrow$ one axis is the sequence, the other a batch.\\[1mm]
+    \textbf{(1) Across columns} --- for each row $i$ (100 in parallel): $\mathrm{Attn}(H_{i,:}W_Q, H_{i,:}W_K, H_{i,:}W_V)$,
+    scores $24\times24$: a stock's features and its target token exchange information.\\[1mm]
+    \textbf{(2) Across rows} --- for each column $j$ (24 in parallel, shared weights):\\[0.5mm]
+    \resizebox{\linewidth}{!}{$A=\mathrm{softmax}\big((H_{:,j}W_Q)(H_{\text{ctx},j}W_K)^\top/\sqrt{32}\big)\in\mathbb R^{100\times50},\quad \text{out}=A\,H_{\text{ctx},j}W_V$}\\
+    keys/values from the \textbf{50 context rows only}; 6 heads $\times$ 32, concatenated, $W_O\to192$.\\[1mm]
+    \textbf{Cost}: one attention over all 2,400 tokens = 5.8M scores/head; axial = 0.18M ($\approx$30$\times$ less).\\[1mm]
+    \textbf{Finance reading}: the query stock's $y$-token attends to the context stocks' $y$-tokens (which already carry their
+    features) $\Rightarrow$ forecast $\approx\sum_j w_{ij}\,r_{j,t}$, $w_{ij}$ = learned similarity of $i$ to $j$:
+    \hl{a learned kernel regression on yesterday's returns}, re-done every day.
+  \end{columns}
+\end{frame}

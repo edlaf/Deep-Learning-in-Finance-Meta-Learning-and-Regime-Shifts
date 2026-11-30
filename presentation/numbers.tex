@@ -1,0 +1,10 @@
+% Interpretive sentences for the results slides. Numbers come from results/us_daily_resid (see numbers_auto.tex).
+\providecommand{\numResultSentence}{Fine-tuning works: FinPFN \hl{0.144} vs.\ TabPFN zero-shot $-0.07$ (paired bootstrap $p<0.001$) and beats the
+  local ridge (0.10). But every \emph{static} model does better on all days: random forest 0.34, LightGBM 0.28, ridge 0.23.}
+\providecommand{\numBucketSentence}{On the 26 regime-shift days FinPFN's IR rises to \hl{0.41} (vs.\ 0.14 overall), close to the paper's pattern ---
+  but LightGBM (0.37) and RF (0.43) also rise, $p(\text{FinPFN}>\text{LGBM})=0.54$, and the IC is not monotone in the size of the shift.
+  \textbf{Not significant.}}
+\providecommand{\numPortfolioSentence}{Gross long-short Sharpe 1.7 (LightGBM 1.9, RF 3.1). Turnover $\approx$117\% of the book per day
+  $\Rightarrow$ break-even \bad{1.8 bp}: Sharpe \textbf{0.26 at 1.5 bp}, \bad{$-0.23$ at 2 bp}; only RF survives 2 bp (1.28).}
+\providecommand{\numTakeaway}{On US residual returns the mechanism is real (fine-tuning $\gg$ zero-shot, in-context $>$ local re-fit),
+  but it does \textbf{not} beat a tuned random forest. Traded with a cost-aware mean-variance optimiser it is profitable (net Sharpe 0.97 at 2\,bp, 2nd of 9).}
