@@ -20,8 +20,10 @@ class DataConfig:
     db_path: str = "data/market.duckdb"
     # "intraday": 15-min bars with residualised returns (US, 2010-2014, headline data)
     # "yahoo"   : daily OHLCV from Yahoo Finance (S&P 500, alternative/robustness)
+    # "parquet" : a ready-made panel, e.g. the authors' CSI 500 dataset (target = return in fraction)
     source: str = "intraday"
     intraday_dir: str = "../data_intraday"  # folder of YYYYMMDD.csv files
+    parquet_path: str = "data/external/finpfn/30features_csi500.parquet"  # source "parquet": a ready panel (date, id, target, features)
     ff_path: Optional[str] = "data/external/ff5_daily.parquet"  # Fama-French 5 daily factors
     daily_parquet: str = "data/processed/us_daily_resid.parquet"
     panel_parquet: str = "data/processed/panel.parquet"

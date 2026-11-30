@@ -99,8 +99,11 @@ for f in ["turnover.png", "sharpe_vs_cost.png", "rolling_sharpe.png"]:
     md(t("p1_costs")),
     md(STRATEGY_MD),
     code("""s1 = pd.read_csv(R1 / "strategy_summary.csv")
-display(s1.pivot(index="model", columns="half_spread_bps", values=["sharpe_net", "turnover_%_of_book"]).round(2))
-show(R1 / "figures/strategy_sharpe.png", 700); show(R1 / "figures/strategy_cumulative.png", 820)"""),
+print("Net Sharpe on TRUE open-to-open returns; delay 1 = execution one day later")
+display(s1.pivot_table(index="model", columns=["delay", "half_spread_bps"], values="sharpe_net").round(2))
+display(s1[s1.delay == 0].pivot(index="model", columns="half_spread_bps", values="turnover_%_of_book").round(1))
+for f in ["strategy_sharpe.png", "strategy_sharpe_delay1.png", "strategy_cumulative.png"]:
+    show(R1 / "figures" / f, 760)"""),
     md(t("p1_strategy")),
     md("""### 1.4 What did the fine-tuned checkpoint see? (contamination test)
 

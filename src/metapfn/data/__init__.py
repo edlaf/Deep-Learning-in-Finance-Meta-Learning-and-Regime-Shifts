@@ -79,6 +79,31 @@ def _build_yahoo(db: MarketDatabase, cfg: DataConfig, refresh: bool) -> None:
     _store(db, build_panel(prices, cfg), cfg)
 
 
+def _build_parquet(db: MarketDatabase, cfg: DataConfig) -> None:
+    """A ready panel (the authors' CSI 500 file): ``date, id, target`` (fraction) + features.
+    ``ret`` (return realised and known at t) is the previous day's target of the same stock."""
+    import numpy as np
+
+    from .panel import cross_sectional_normalize
+
+    raw = pd.read_parquet(cfg.parquet_path)
+    raw["date"] = pd.to_datetime(raw["date"]).dt.normalize()
+    feats = [c for c in raw.columns if c not in ("date", "id", "target")]
+    raw["target"] = 100 * raw["target"]
+    raw = raw.sort_values(["id", "date"])
+    raw["ret"] = raw.groupby("id")["target"].shift(1)
+    raw = raw.dropna(subset=["ret", "target"])
+    panel = cross_sectional_normalize(raw, feats, cfg.feature_norm, cfg.winsor)
+    panel = panel[["date", "id", "ret", "target", *feats]].sort_values(["date", "id"]).reset_index(drop=True)
+    panel[["ret", "target"]] = panel[["ret", "target"]].astype(np.float32)
+    mkt = panel.groupby("date").agg(ew_ret=("ret", "mean"), n_stocks=("id", "size"), xs_disp=("ret", "std"))
+    mkt["rv_5"], mkt["rv_20"] = mkt["ew_ret"].rolling(5).std(), mkt["ew_ret"].rolling(20).std()
+    db.con.execute("DELETE FROM universe")
+    db.upsert_universe(pd.DataFrame({"ticker": panel["id"].unique(), "name": None, "sector": None,
+                                     "sub_industry": None, "date_added": pd.NaT}))
+    _store(db, {"features": raw[["date", "id", *feats]], "panel": panel, "market": mkt.reset_index()}, cfg)
+
+
 def build_database(cfg: DataConfig, refresh: bool = False) -> MarketDatabase:
     """End-to-end data build; raw inputs are cached, derived tables always rebuilt."""
     db = MarketDatabase(cfg.db_path)
@@ -86,6 +111,8 @@ def build_database(cfg: DataConfig, refresh: bool = False) -> MarketDatabase:
         _build_intraday(db, cfg, refresh)
     elif cfg.source == "yahoo":
         _build_yahoo(db, cfg, refresh)
+    elif cfg.source == "parquet":
+        _build_parquet(db, cfg)
     else:
         raise ValueError(f"unknown data source {cfg.source!r}")
     return db

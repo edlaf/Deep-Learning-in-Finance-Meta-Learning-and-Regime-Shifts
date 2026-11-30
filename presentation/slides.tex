@@ -336,7 +336,7 @@
     \item \textbf{Irreproducible}: published predictions cannot come from the published code; benchmark training missing;
           undisclosed dataloader bug; random 50-stock contexts $\Rightarrow$ two runs correlate at 0.62.
     \item \textbf{Train/test mismatch}: fine-tuned on raw inputs in one feature order, evaluated with TabPFN's 8-prompt ensemble.
-    \item \textbf{Trading}: no costs; FinPFN has the highest turnover; in a mean-variance portfolio with L1 costs it ranks last of the trained models on CSI\,500.
+    \item \textbf{Trading}: no costs; the paper's \texttt{target} is demeaned and winsorised (not a tradable return); the reversal benchmark only wins with same-print execution.
     \item \textbf{Missing ablation}: nothing re-fitted on the same recent context.
   \end{enumerate}
   \takeaway{No look-ahead found anywhere we could check. The soft spot is \textbf{scoring, reproducibility and costs}.}
@@ -346,8 +346,9 @@
   \begin{itemize}
     \item The \hl{one idea}: replace ``fit a mapping'' by ``learn to read the current mapping from the latest
           cross-section'' --- cheap, label-free, gives a full predictive density.
-    \item \textbf{Their model, their data}: reproduced at IR 0.69 (not 0.86); not significantly above their LightGBM; in a cost-aware
-          mean-variance portfolio it is the \emph{weakest} trained model (net Sharpe 2.56 vs.\ 3.9--4.4).
+    \item \textbf{Their model, their data}: reproduced at IR 0.69 (not 0.86); not significantly above their LightGBM. Traded on
+          \emph{true} returns with a cost-aware mean-variance portfolio it beats ridge/LightGBM (3.25 at 2\,bp) and is the
+          \hl{best model once execution is delayed one day} (1.56) --- its signal is the most persistent.
     \item \numTakeaway
     \item Reading the authors' predictions and data was worth more than any hyper-parameter:
           \textbf{score every model on the same target, and price the turnover.}

@@ -34,3 +34,8 @@ presentation/*.fdb_latexmk
 # authors' data and predictions (downloaded by scripts, not ours to redistribute)
 data/external/finpfn/
 data/external/finpfn_perf_csi500.csv.gz
+
+# our FinPFN on the authors' CSI data: only best.ckpt is kept
+models/finpfn_csi500_ours/*
+!models/finpfn_csi500_ours/best.ckpt
+data/csi500.duckdb

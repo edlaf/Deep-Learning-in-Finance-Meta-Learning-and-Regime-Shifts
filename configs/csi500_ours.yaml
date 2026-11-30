@@ -1,0 +1,32 @@
+# OUR FinPFN implementation, fine-tuned on the AUTHORS' CSI 500 data (same splits as the paper).
+name: csi500_ours
+results_dir: results
+data:
+  source: parquet
+  parquet_path: data/external/finpfn/30features_csi500.parquet
+  db_path: data/csi500.duckdb
+  panel_parquet: data/processed/csi500_panel.parquet
+  feature_norm: paper
+split:
+  train_start: "2016-01-01"
+  valid_start: "2021-01-01"
+  test_start:  "2022-01-01"
+train:
+  base_checkpoint: models/tabpfn-v2-regressor.ckpt
+  output_checkpoint: models/finpfn_csi500_ours/best.ckpt
+  checkpoint_dir: models/finpfn_csi500_ours
+  learning_rate: 3.0e-5
+  batch_size: 16
+  steps_per_epoch: 25
+  max_epochs: 40
+  patience: 8
+  time_limit_min: 60
+predict:
+  n_repeats: 3
+  zero_shot_tabpfn: false
+  extra_checkpoints:
+    finpfn_authors: models/finpfn_30feats_csi500.ckpt
+baselines:
+  models: [ridge, lgbm, rf, mlp, ridge_local]
+eval:
+  cost_bps: 2.0

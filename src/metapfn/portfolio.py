@@ -37,6 +37,7 @@ class MVOConfig:
     cap: float = 0.05
     window: int = 126
     min_obs: int = 60
+    delay: int = 0  # 0: trade at the price the return starts from; 1: execution one day later (robustness)
 
 
 def _risk_model(R: np.ndarray):
@@ -66,6 +67,7 @@ def mvo_backtest(
     scale = 100.0 if pct else 1.0
     fwd = df.pivot(index="date", columns="id", values=ret).sort_index() / scale
     realised = fwd.shift(1)  # known at the close (or open) of t
+    pnl_ret = fwd.shift(-cfg.delay)  # return actually earned by the weights decided at t
     preds = df.pivot(index="date", columns="id", values=pred).reindex(fwd.index)
     kappa = cfg.half_spread_bps / 1e4
     w_prev = pd.Series(dtype=float)
@@ -76,7 +78,7 @@ def mvo_backtest(
             continue
         hist = realised.iloc[i - cfg.window + 1 : i + 1]
         p = preds.loc[t]
-        ok = p.notna() & fwd.loc[t].notna() & (hist.notna().sum() >= cfg.min_obs)
+        ok = p.notna() & pnl_ret.loc[t].notna() & (hist.notna().sum() >= cfg.min_obs)
         ids = ok[ok].index
         if len(ids) < 20:
             continue
@@ -99,7 +101,7 @@ def mvo_backtest(
         # turnover includes liquidating names that left the universe
         allids = wt.index.union(w_prev.index)
         trade = (wt.reindex(allids).fillna(0) - w_prev.reindex(allids).fillna(0)).abs().sum()
-        gross_ret = float((wt * fwd.loc[t, ids]).sum())
+        gross_ret = float((wt * pnl_ret.loc[t, ids]).sum())
         rows.append({"date": t, "gross": 100 * gross_ret, "turnover": trade,
                      "net": 100 * (gross_ret - kappa * trade), "leverage": float(wt.abs().sum()),
                      "n_names": int((wt.abs() > 1e-4).sum())})
@@ -125,7 +127,7 @@ def _one(df, model, cfg, ret, pct):
 
 
 def run_strategy(df: pd.DataFrame, models: list[str], costs_bps=(1.5, 2.0), gammas=(50.0,), ret: str = "target",
-                 pct: bool = True, base: MVOConfig | None = None, n_jobs: int = 6):
+                 pct: bool = True, base: MVOConfig | None = None, n_jobs: int = 6, delays=(0,)):
     """Mean-variance backtest of every model x half-spread x gamma, in parallel.
 
     Returns (summary table, {(model, cost, gamma): daily backtest frame}).
@@ -133,9 +135,13 @@ def run_strategy(df: pd.DataFrame, models: list[str], costs_bps=(1.5, 2.0), gamm
     from joblib import Parallel, delayed
 
     base = base or MVOConfig()
-    jobs = [(m, replace(base, half_spread_bps=c, gamma=g)) for m in models for c in costs_bps for g in gammas]
+    jobs = [(m, replace(base, half_spread_bps=c, gamma=g, delay=dl))
+            for m in models for c in costs_bps for g in gammas for dl in delays]
     out = Parallel(n_jobs=n_jobs)(delayed(_one)(df, m, cfg, ret, pct) for m, cfg in jobs)
-    bts = {(m, c, g): bt for m, c, g, bt in out}
-    summary = pd.DataFrame([{"model": m, "half_spread_bps": c, "gamma": g, **mvo_summary(bt)}
-                            for (m, c, g), bt in bts.items()])
+    keys = [(m, cfg.half_spread_bps, cfg.gamma, cfg.delay) for m, cfg in jobs]
+    bts = {k: o[3] for k, o in zip(keys, out)}
+    summary = pd.DataFrame([{"model": m, "half_spread_bps": c, "gamma": g, "delay": dl, **mvo_summary(bt)}
+                            for (m, c, g, dl), bt in bts.items()])
+    if len(delays) == 1:  # backwards-compatible keys
+        bts = {(m, c, g): bt for (m, c, g, dl), bt in bts.items()}
     return summary, bts

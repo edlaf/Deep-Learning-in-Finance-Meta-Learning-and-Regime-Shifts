@@ -123,31 +123,50 @@ def contamination_figure(t, path):
 
 
 def strategy(data):
-    """Mean-variance portfolio (alpha = predictions, realised-return covariance, L1 costs) for every model."""
+    """Mean-variance portfolio for every model, evaluated on the TRUE (un-winsorised) open-to-open returns.
+
+    The authors' ``target`` is cross-sectionally demeaned and winsorised to [-4.97%, +6.81%], so it is not a
+    tradable return. P&L and covariance use public open(t)->open(t+1) returns instead (|r| > 25% treated as
+    data errors; A-share limits are 10-20%). Also reported with a one-day execution delay.
+    """
+    from metapfn.official import download_true_returns
     from metapfn.portfolio import run_strategy
 
     plotting.set_style()
     fig = OUT / "figures"
+    ids = pd.concat([data["valid"], data["test"]])["id"].unique()
+    tr = download_true_returns(ids)
+    tr = tr[tr["true_ret"].abs() < 25].rename(columns={"day": "date"})
     run = pd.read_parquet(OUT / "protocol_seed42.parquet").drop(columns="target").groupby(["date", "id"]).mean()
-    bench = pd.read_parquet(OUT / "benchmarks.parquet").set_index(["date", "id"])
-    hist = pd.concat([data["valid"], data["test"]])[["date", "id", "target"]]
-    df = hist.set_index(["date", "id"]).join(run, how="left").join(bench, how="left").reset_index()
-    df = df.sort_values(["id", "date"])
-    df["neg_prev"] = -df.groupby("id")["target"].shift(1)
-    df = df.rename(columns={"finpfn_median_pred": "finpfn_authors", "finpfn_mean_pred": "finpfn_authors_mean",
-                            "tabpfn_median_pred": "tabpfn"})
-    df.loc[df["finpfn_authors"].isna(), "neg_prev"] = np.nan  # trade only on test days
-    models = ["finpfn_authors", "tabpfn", "lgbm", "ridge", "rf", "mlp", "neg_prev"]
-    summary, bts = run_strategy(df, models, (1.5, 2.0), (50.0,))
+    run.index = run.index.set_levels(pd.to_datetime(run.index.levels[0]).normalize(), level=0)
+    bench = pd.read_parquet(OUT / "benchmarks.parquet")
+    bench["date"] = pd.to_datetime(bench["date"]).dt.normalize()
+    df = tr.set_index(["date", "id"]).join(run, how="left").join(bench.set_index(["date", "id"]), how="left")
+    ours = Path("results/csi500_ours/pfn_predictions.parquet")
+    if ours.exists():  # our own FinPFN implementation, fine-tuned on the same CSI data
+        o = pd.read_parquet(ours)[["date", "id", "finpfn"]].rename(columns={"finpfn": "finpfn_ours_csi"})
+        o["date"] = pd.to_datetime(o["date"]).dt.normalize()
+        df = df.join(o.set_index(["date", "id"]), how="left")
+    df = df.reset_index().sort_values(["id", "date"])
+    df["neg_prev"] = -df.groupby("id")["true_ret"].shift(1)  # -(true return open(t-1) -> open(t))
+    df = df.rename(columns={"finpfn_median_pred": "finpfn_authors", "tabpfn_median_pred": "tabpfn"})
+    test_days = df["finpfn_authors"].notna()
+    df.loc[~test_days, "neg_prev"] = np.nan  # trade only on test days
+    models = [m for m in ["finpfn_authors", "finpfn_ours_csi", "tabpfn", "lgbm", "ridge", "rf", "mlp", "neg_prev"]
+              if m in df.columns]
+    summary, bts = run_strategy(df, models, (1.5, 2.0), (50.0,), ret="true_ret", delays=(0, 1))
     summary.to_csv(OUT / "strategy_summary.csv", index=False)
-    order = list(summary[summary.half_spread_bps == 2.0].sort_values("sharpe_net", ascending=False).model)
-    plotting.strategy_sharpe_bars(summary, order, "CSI 500 (authors' model): mean-variance strategy", fig / "strategy_sharpe.png")
-    focus = ["finpfn_authors", "lgbm", "ridge", "rf", "neg_prev"]
-    plotting.strategy_cumulative({m: bts[(m, 2.0, 50.0)] for m in focus},
-                                 "CSI 500: mean-variance strategy, net of a 2 bp half-spread", fig / "strategy_cumulative.png")
-    plotting.rolling_sharpe_plot({m: metrics.rolling_sharpe(bts[(m, 2.0, 50.0)]["net"]) for m in focus},
+    main = summary[summary.delay == 0]
+    order = list(main[main.half_spread_bps == 2.0].sort_values("sharpe_net", ascending=False).model)
+    plotting.strategy_sharpe_bars(main, order, "CSI 500, true returns: mean-variance strategy", fig / "strategy_sharpe.png")
+    lag = summary[summary.delay == 1]
+    plotting.strategy_sharpe_bars(lag, order, "CSI 500, true returns, execution delayed one day", fig / "strategy_sharpe_delay1.png")
+    focus = [m for m in ["finpfn_authors", "finpfn_ours_csi", "lgbm", "ridge", "rf", "neg_prev"] if m in models]
+    plotting.strategy_cumulative({m: bts[(m, 2.0, 50.0, 0)] for m in focus},
+                                 "CSI 500 (true returns): mean-variance strategy, net of a 2 bp half-spread", fig / "strategy_cumulative.png")
+    plotting.rolling_sharpe_plot({m: metrics.rolling_sharpe(bts[(m, 2.0, 50.0, 0)]["net"]) for m in focus},
                                  "CSI 500: rolling 3-month Sharpe of the strategy (net, 2 bp)", fig / "strategy_rolling_sharpe.png")
-    print(summary.round(3).to_string(index=False))
+    print(summary.pivot_table(index="model", columns=["delay", "half_spread_bps"], values="sharpe_net").round(2).to_string())
 
 
 def main():

@@ -59,18 +59,27 @@
 \end{frame}
 
 
-\begin{frame}{Part 1 --- Their model in the mean-variance strategy (L1 costs)}
+\begin{frame}{Part 1 --- Their model in the mean-variance strategy, on \emph{true} returns}
   \begin{columns}[T]
     \column{0.5\textwidth}
-    \includegraphics[width=\textwidth]{../results/authors_repro/figures/strategy_sharpe.png}
-    \column{0.5\textwidth}
-    \includegraphics[width=\textwidth]{../results/authors_repro/figures/strategy_cumulative.png}\\[1mm]
-    \footnotesize
+    \includegraphics[width=\textwidth]{../results/authors_repro/figures/strategy_sharpe.png}\\
+    \includegraphics[width=\textwidth]{../results/authors_repro/figures/strategy_sharpe_delay1.png}
+    \column{0.48\textwidth}\scriptsize
+    \textbf{Their \texttt{target} is not a tradable return}: cross-sectionally demeaned and winsorised to
+    $[-4.97\%, +6.81\%]$ (A-shares move up to $\pm$10--20\%). P\&L and covariance here use the
+    \hl{true open$(t)\to$open$(t{+}1)$ returns} (public prices, 745 stocks, 96\% of test rows).\\[1mm]
+    \begin{tabular}{@{}lrr@{}}\toprule
+      net Sharpe, 2\,bp & trade at open$(t)$ & \textbf{one day later}\\\midrule
+      $-$(yesterday's return) & \textbf{5.10} & \bad{0.43}\\
+      Random forest & 3.88 & 0.71\\
+      \hl{FinPFN (authors)} & 3.25 & \hl{\textbf{1.56}}\\
+      Ridge & 3.01 & $-0.93$\\
+      LightGBM & 2.94 & 0.08\\
+      MLP & 2.29 & $-0.40$\\\bottomrule
+    \end{tabular}\\[1mm]
     \begin{itemize}
-      \item Same optimiser, same $\gamma$, same $IC_{ref}$ for all: FinPFN net Sharpe \bad{2.78} (1.5\,bp) / \bad{2.56} (2\,bp) ---
-            \textbf{weakest trained model}; ridge 4.16, RF 4.40, LightGBM 3.87 at 2\,bp.
-      \item $-$(yesterday's return): \textbf{4.73}. Random contexts $\Rightarrow$ FinPFN still trades 136\% of the book per day.
-      \item Caveat: their sampling covers only $\approx$400 of $\approx$616 stocks per day.
+      \item The reversal rule only wins because signal and trade use the \emph{same} opening print: one day later it collapses (microstructure).
+      \item \hl{FinPFN's signal is the most persistent}: best model once execution is delayed.
     \end{itemize}
   \end{columns}
 \end{frame}

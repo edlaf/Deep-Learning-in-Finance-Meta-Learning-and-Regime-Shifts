@@ -6,6 +6,7 @@
 | `external/ff5_daily.parquet` | yes (60 KB) | Fama-French 5 daily factors 2009-2015 (Ken French data library) |
 | `external/finpfn/30features_csi500.parquet` | no (authors') | the authors' CSI 500 dataset: 1.04M stock-days 2016-01 → 2023-04, 30 features (already standardised), label = open(t)→open(t+1) return; from the OneDrive link in their README |
 | `external/finpfn_perf_csi500.csv.gz` | no (authors') | the authors' published test predictions (GitHub), downloaded by `metapfn.audit` |
+| `external/csi500_true_open_returns.parquet` | yes (3.7 MB, public prices) | true open(t)→open(t+1) returns of the CSI 500 stocks (Yahoo), used for the P&L because the authors' `target` is demeaned and winsorised |
 | `sample/us_daily_resid_sample.parquet` | yes | 20 days x 50 stocks of the daily table, to show the format |
 | `us_intraday.duckdb` | no | the database built by `make data` (all tables below) |
 | `processed/us_daily_resid.parquet` | no | daily residual / raw returns + intraday statistics, one row per (date, id) |

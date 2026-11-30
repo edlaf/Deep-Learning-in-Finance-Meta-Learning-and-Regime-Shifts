@@ -70,9 +70,10 @@ random forest (1.61) and ahead of LightGBM (0.56) and ridge (0.58). This ranking
 that ridge catches up at γ = 100. The local ridge, which has the same information as FinPFN, earns 0.16, and the
 zero-shot TabPFN loses money: the meta-learned prior, not the recency of the data, is what makes the signal tradable."""
 
-p1_strategy = """**Reading.** With the same cost-aware mean-variance construction for every model, the authors' FinPFN is the
-**weakest of the trained models on its own market**: net Sharpe 2.78 at 1.5 bp and 2.56 at 2 bp, against 4.42 / 4.16
-for ridge, 4.63 / 4.40 for RF and 3.87 for LightGBM at 2 bp. The one-line reversal rule −(yesterday's return) is the
-best (4.73 at 2 bp). FinPFN's forecasts change every day with the random 50-stock contexts, so even the cost-aware
-optimiser turns over ~136% of the book per day, against 80–100% for the others. Caveat: with the authors' sampling
-(with replacement), FinPFN covers only ~400 of the ~616 stocks each day, so its investable universe is smaller."""
+p1_strategy = """**Reading (true returns).** The authors' `target` is cross-sectionally demeaned and winsorised to [−4.97%, +6.81%],
+so it is not a tradable return. P&L and covariance use the true open(t)→open(t+1) returns from public prices instead.
+With the same cost-aware mean-variance construction for every model, FinPFN earns a net Sharpe of **3.25 at 2 bp**:
+ahead of ridge (3.01) and LightGBM (2.94), behind RF (3.88). The one-day reversal rule looks best (5.10), but only because
+the signal and the trade use the *same* opening price. **Delaying execution by one day** makes it collapse (0.43),
+while **FinPFN becomes the best model (1.56)**: its signal is the most persistent. Caveat: the authors' sampling
+covers only ~400 of the ~616 stocks per day."""
