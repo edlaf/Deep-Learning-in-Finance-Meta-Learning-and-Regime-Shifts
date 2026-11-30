@@ -187,13 +187,14 @@ prices (745 stocks, 96% of test rows; |r| > 25% treated as data errors).
 |---|---|---|---|
 | **FinPFN (authors' checkpoint)** | **1.81** | **1.56** | 163% / 156% |
 | Random forest | 0.86 | 0.71 | 129% / 119% |
+| FinPFN (**ours**, fine-tuned on the same CSI data) | −1.08 | −1.39 | 134% / 121% |
 | −(yesterday's return) | 0.59 | 0.43 | 140% / 130% |
 | LightGBM | 0.29 | 0.08 | 137% / 128% |
 | MLP | −0.07 | −0.40 | 123% / 113% |
 | Ridge | −0.74 | −0.93 | 113% / 101% |
 | TabPFN zero-shot | −2.15 | −2.52 | 170% / 164% |
 
-**The authors' FinPFN is the best model in the strategy**: its signal is the most persistent. Caveat: with the authors'
+**The authors' FinPFN is the best model in the strategy**: its signal is the most persistent. Our own FinPFN, fine-tuned on the same data with our code (`configs/csi500_ours.yaml`), has a positive next-period IC (0.013, at the level of the reversal rule) but loses money in the strategy, even before costs (gross Sharpe −0.20). Caveat: with the authors'
 sampling, FinPFN covers only ~400 of the ~616 stocks per day.
 
 ## 5. What didn't work
@@ -202,6 +203,7 @@ sampling, FinPFN covers only ~400 of the ~616 stocks per day.
 * **The regime edge is not significant.** FinPFN's IR rises to 0.41 on the 26 regime-shift days, but tree models rise too (p = 0.54 vs LightGBM), and the IC is not monotone across volatility-shift quintiles.
 * **Learning plateaus fast.** Validation NLL 1.406 → 1.271, with 80% of the gain in 3 epochs; early stopping at epoch 35 (best 27). With ~10× less compute than the paper, under-training cannot be ruled out.
 * **Transfer fails.** The authors' US checkpoint (monthly horizon, raw returns) applied zero-shot to daily residuals: IR 0.12, negative on regime days.
+* **Our FinPFN fine-tuned on the authors' CSI data does not match their checkpoint in trading.** Its same-period IC looks excellent (0.063, IR 0.90), but it is 0.70-correlated with −(yesterday's return): it learned to read each stock's own previous return from the context, which ends at the price the period starts from. On the next period its IC drops to 0.013, and in the strategy it loses money (−1.39 at 2 bp). The authors' checkpoint, run with their 8-prompt ensemble protocol, earns 1.56.
 * **The returns used matter.** Our first CSI 500 evaluation used the authors' `target`, which is demeaned and winsorised and therefore not a tradable return. All trading results now use true open-to-open returns.
 * **Static models do not survive the next period.** RF, LightGBM and ridge have higher ICs than FinPFN on US data, but in the strategy they all lose money after a 1.5–2 bp spread.
 * **We could not reproduce the authors' published predictions bit-for-bit, nor their 0.86.** Their protocol draws random stock groups (two of our runs correlate at 0.62), and the released file does not match the released code. We reproduce the level obtained after correcting the scoring (0.69).

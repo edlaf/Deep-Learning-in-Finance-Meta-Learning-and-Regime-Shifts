@@ -14,6 +14,7 @@ results/*/*.parquet
 !results/authors_repro/protocol_seed42.parquet
 !results/authors_repro/protocol_seed7.parquet
 !results/authors_repro/benchmarks.parquet
+!results/csi500_ours/pfn_predictions.parquet
 logs/
 # python / tooling
 __pycache__/
@@ -39,3 +40,4 @@ data/external/finpfn_perf_csi500.csv.gz
 models/finpfn_csi500_ours/*
 !models/finpfn_csi500_ours/best.ckpt
 data/csi500.duckdb
+data/processed/

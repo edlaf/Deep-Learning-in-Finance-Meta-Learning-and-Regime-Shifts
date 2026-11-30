@@ -69,4 +69,6 @@ so it is not a tradable return. P&L and covariance use the true open-to-open ret
 Positions decided with the information available at t are held over the next period. With the same cost-aware
 mean-variance construction for every model, **the authors' FinPFN is the best model**: net Sharpe **1.81 at 1.5 bp** and
 **1.56 at 2 bp**, against 0.86 / 0.71 for RF, 0.29 / 0.08 for LightGBM and negative values for ridge and MLP. Its signal
-is the most persistent. Caveat: the authors' sampling covers only ~400 of the ~616 stocks per day."""
+is the most persistent. Our own FinPFN, fine-tuned on the same data with our code, has a positive next-period IC (0.013)
+but loses money in the strategy (−1.39 at 2 bp, gross −0.20). Caveat: the authors' sampling covers only ~400 of the
+~616 stocks per day."""

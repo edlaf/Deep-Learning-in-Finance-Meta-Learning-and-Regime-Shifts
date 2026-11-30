@@ -1,0 +1,75 @@
+name: csi500_ours
+results_dir: results
+data:
+  db_path: data/csi500.duckdb
+  source: parquet
+  intraday_dir: ../data_intraday
+  parquet_path: data/external/finpfn/30features_csi500.parquet
+  ff_path: data/external/ff5_daily.parquet
+  daily_parquet: data/processed/us_daily_resid.parquet
+  panel_parquet: data/processed/csi500_panel.parquet
+  warmup_days: 120
+  universe: sp500
+  max_tickers: null
+  start: '2004-01-01'
+  end: null
+  min_price: 2.0
+  min_dollar_volume: 1000000.0
+  max_abs_return: 0.5
+  feature_norm: paper
+  winsor: 0.01
+split:
+  train_start: '2016-01-01'
+  valid_start: '2021-01-01'
+  test_start: '2022-01-01'
+  test_end: null
+episode:
+  seq_len: 100
+  n_past: 1
+train:
+  base_checkpoint: models/tabpfn-v2-regressor.ckpt
+  output_checkpoint: models/finpfn_csi500_ours/best.ckpt
+  checkpoint_dir: models/finpfn_csi500_ours
+  save_every: 5
+  resume: false
+  device: auto
+  seed: 42
+  learning_rate: 3.0e-05
+  weight_decay: 0.0
+  batch_size: 16
+  steps_per_epoch: 25
+  max_epochs: 40
+  patience: 8
+  grad_clip: 1.0
+  time_limit_min: 60
+  n_valid_dates: 120
+  n_valid_groups: 4
+predict:
+  n_repeats: 3
+  batch_size: 64
+  zero_shot_tabpfn: false
+  extra_checkpoints:
+    finpfn_authors: models/finpfn_30feats_csi500.ckpt
+baselines:
+  models:
+  - ridge
+  - lgbm
+  - rf
+  - mlp
+  - ridge_local
+  max_train_rows: 400000
+  ridge_alpha: 10.0
+  local_ridge_alpha: 100.0
+eval:
+  regime_method: realized
+  regime_quantile: 0.95
+  vol_window: 5
+  shift_lag: 5
+  n_boot: 1000
+  boot_size: 200
+  n_deciles: 10
+  cost_bps: 2.0
+  report_costs_bps:
+  - 1.5
+  - 2.0
+  ann_factor: 252

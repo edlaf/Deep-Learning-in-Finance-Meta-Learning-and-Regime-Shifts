@@ -1,0 +1,129 @@
+{
+  "n_test_days": 302,
+  "n_regime_days": 16,
+  "regime_days": [
+    "2022-07-19",
+    "2022-07-20",
+    "2022-07-21",
+    "2022-07-29",
+    "2022-08-01",
+    "2022-08-09",
+    "2022-08-26",
+    "2022-11-11",
+    "2022-11-18",
+    "2022-11-23",
+    "2022-11-24",
+    "2023-02-28",
+    "2023-03-01",
+    "2023-03-02",
+    "2023-03-03",
+    "2023-03-10"
+  ],
+  "IR_all": {
+    "finpfn": 0.9014,
+    "ridge_local": 0.0838,
+    "lgbm": 0.6056,
+    "ridge": 0.6053,
+    "mlp": 0.563,
+    "rf": 0.6194,
+    "finpfn_authors": 0.4988
+  },
+  "IR_regime": {
+    "finpfn": 0.9547,
+    "ridge_local": 0.347,
+    "lgbm": 0.8804,
+    "ridge": 0.7557,
+    "mlp": 0.6588,
+    "rf": 0.9059,
+    "finpfn_authors": 0.6212
+  },
+  "mean_IC_all": {
+    "finpfn": 0.06333,
+    "ridge_local": 0.00546,
+    "lgbm": 0.03759,
+    "ridge": 0.0399,
+    "mlp": 0.03247,
+    "rf": 0.04006,
+    "finpfn_authors": 0.03387
+  },
+  "p_value_finpfn_better": {
+    "ridge_local": {
+      "all_days": 0.0,
+      "regime_days": 0.0424
+    },
+    "lgbm": {
+      "all_days": 0.0,
+      "regime_days": 0.1142
+    },
+    "ridge": {
+      "all_days": 0.0,
+      "regime_days": 0.0852
+    },
+    "mlp": {
+      "all_days": 0.0,
+      "regime_days": 0.011
+    },
+    "rf": {
+      "all_days": 0.0,
+      "regime_days": 0.1202
+    },
+    "finpfn_authors": {
+      "all_days": 0.0,
+      "regime_days": 0.0018
+    }
+  },
+  "sharpe_long_short_gross": {
+    "finpfn": 6.857,
+    "ridge_local": 1.131,
+    "lgbm": 5.787,
+    "ridge": 5.909,
+    "mlp": 5.651,
+    "rf": 5.849,
+    "finpfn_authors": 5.051
+  },
+  "sharpe_long_short_net": {
+    "finpfn": 4.983,
+    "ridge_local": -0.959,
+    "lgbm": 4.298,
+    "ridge": 4.567,
+    "mlp": 4.059,
+    "rf": 4.55,
+    "finpfn_authors": 3.098
+  },
+  "turnover_pct_of_book": {
+    "finpfn": 151.3,
+    "ridge_local": 170.7,
+    "lgbm": 125.9,
+    "ridge": 119.2,
+    "mlp": 124.8,
+    "rf": 119.3,
+    "finpfn_authors": 156.7
+  },
+  "sharpe_at_1.5bp": {
+    "finpfn": 5.452,
+    "ridge_local": -0.436,
+    "lgbm": 4.671,
+    "ridge": 4.903,
+    "mlp": 4.457,
+    "rf": 4.875,
+    "finpfn_authors": 3.586
+  },
+  "sharpe_at_2bp": {
+    "finpfn": 4.983,
+    "ridge_local": -0.959,
+    "lgbm": 4.298,
+    "ridge": 4.567,
+    "mlp": 4.059,
+    "rf": 4.55,
+    "finpfn_authors": 3.098
+  },
+  "breakeven_half_spread_bp": {
+    "finpfn": 7.33,
+    "ridge_local": 1.08,
+    "lgbm": 7.77,
+    "ridge": 8.8,
+    "mlp": 7.09,
+    "rf": 9.0,
+    "finpfn_authors": 5.17
+  }
+}

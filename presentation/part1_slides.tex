@@ -49,13 +49,13 @@
     \column{0.52\textwidth}
     \includegraphics[width=\textwidth]{../results/authors_repro/figures/strategy_sharpe.png}
     \column{0.46\textwidth}\scriptsize
-    \textbf{Their \texttt{target} is not a tradable return}: cross-sectionally demeaned and winsorised to
-    $[-4.97\%, +6.81\%]$ (A-shares move up to $\pm$10--20\%). P\&L and covariance use the
-    \hl{true open-to-open returns} (public prices, 745 stocks, 96\% of test rows).\\[1mm]
+    Their \texttt{target} is demeaned and winsorised ($[-4.97\%, +6.81\%]$): not tradable. P\&L and covariance use the
+    \hl{true open-to-open returns} (public prices, 745 stocks).\\[1mm]
     \begin{tabular}{@{}lrr@{}}\toprule
       net Sharpe & 1.5\,bp & 2\,bp\\\midrule
       \hl{FinPFN (authors)} & \hl{\textbf{1.81}} & \hl{\textbf{1.56}}\\
       Random forest & 0.86 & 0.71\\
+      FinPFN (\textbf{ours}, fine-tuned on CSI) & $-1.08$ & $-1.39$\\
       $-$(yesterday's return) & 0.59 & 0.43\\
       LightGBM & 0.29 & 0.08\\
       MLP & $-0.07$ & $-0.40$\\
@@ -63,8 +63,8 @@
       TabPFN zero-shot & $-2.15$ & $-2.52$\\\bottomrule
     \end{tabular}\\[1mm]
     \begin{itemize}
-      \item \hl{FinPFN is the best model} in a risk- and cost-aware portfolio: its signal is the most persistent.
-      \item Caveat: their sampling covers only $\approx$400 of $\approx$616 stocks per day.
+      \item \hl{The authors' FinPFN is the best model}: its signal is the most persistent; ours (fine-tuned on the same data) loses money.
+      \item Caveat: their sampling covers $\approx$400 of $\approx$616 stocks/day.
     \end{itemize}
   \end{columns}
 \end{frame}
