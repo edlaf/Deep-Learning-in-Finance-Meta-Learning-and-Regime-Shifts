@@ -53,17 +53,16 @@ p4_conclusions = """1. **The idea is sound and the mechanism works.** Reading th
 4. **Reproducibility is weak.** The published predictions cannot come from the published code, the benchmark training
    is missing, there is an undisclosed dataloader bug, and the random 50-stock contexts make two runs of the same model
    only 0.62 correlated.
-5. **Economically, FinPFN is the worst to trade.** It has the highest turnover and the lowest break-even cost in both
-   markets. At 1.5–2 bp its gross edge disappears (CSI) or turns negative (US).
-6. **On new data (US residual returns), static tree models win.** The regime-shift edge goes in the claimed direction
-   but is not significant."""
+5. **Economically, FinPFN is the best to trade.** In the mean-variance strategy on true returns (positions held over the
+   next period), it is the best model on CSI 500 (1.56 at 2 bp) and the only profitable one on US data (0.38).
+6. **On new data (US residual returns), static tree models have the higher IC, but FinPFN's signal is the one that
+   can be traded.** The regime-shift edge goes in the claimed direction but is not significant."""
 
-p3_strategy = """**Reading.** The portfolio construction matters as much as the signal. With a cost-aware mean-variance optimiser
-(L1 penalty = the spread actually paid), FinPFN's turnover falls from ~117% to ~30% of the book per day, and its net
-Sharpe goes from −0.23 (decile long-short at 2 bp) to **+0.97** (1.15 at 1.5 bp). It then ranks **second**, behind the
-random forest (1.61) and ahead of LightGBM (0.56) and ridge (0.58). This ranking holds for γ ∈ {20, 50, 100}, except
-that ridge catches up at γ = 100. The local ridge, which has the same information as FinPFN, earns 0.16, and the
-zero-shot TabPFN loses money: the meta-learned prior, not the recency of the data, is what makes the signal tradable."""
+p3_strategy = """**Reading.** In the mean-variance strategy (positions decided at t and held over the next period), **FinPFN is the
+only model that is profitable after costs** on US residual returns: net Sharpe 0.44 at 1.5 bp and 0.38 at 2 bp, with
+~30% turnover per day. Every benchmark loses money (RF −0.31, ridge −0.45, LightGBM −0.85 at 2 bp) despite higher ICs,
+and the ranking holds for γ = 20 and 100 (FinPFN 0.25 / 0.16, all others negative). As on CSI 500, FinPFN's signal is
+the one that survives on the next period."""
 
 p1_strategy = """**Reading (true returns).** The authors' `target` is cross-sectionally demeaned and winsorised to [−4.97%, +6.81%],
 so it is not a tradable return. P&L and covariance use the true open-to-open returns from public prices instead.

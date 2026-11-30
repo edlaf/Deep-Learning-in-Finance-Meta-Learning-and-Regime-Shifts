@@ -25,8 +25,8 @@ Repository: <https://github.com/edlaf/Deep-Learning-in-Finance-Meta-Learning-and
 | Look-ahead bias? | **none found**. Label = open(t)→open(t+1) (matched on public prices); all 30 features are built from data up to close(t−1) (no feature correlates with the intraday return inside the target window). |
 | Re-running **their** checkpoint on **their** data | IR **0.69** on a common target (0.75 scored their way), i.e. the corrected level, not 0.86. On the same stock-days it is not significantly above their published LightGBM (0.67 vs 0.60, p = 0.30) and below one-day reversal (0.72). No test contamination (flat NLL gain 2016–2023). |
 | Reproducibility | the published predictions cannot come from the published code (sampling with replacement vs. exactly 500 unique stocks/day); benchmark training code missing; a dataloader bug (only the first ~6,400 episodes used) was fixed a year after the results; two runs of the same model correlate at only 0.62 because of the random 50-stock contexts. |
-| Trading it (mean-variance, L1 costs, all models) | Positions decided at t, held over the next period. CSI 500 (true returns): the authors' FinPFN is the **best model**, net Sharpe 1.81 at 1.5 bp / 1.56 at 2 bp (RF 0.86 / 0.71, LightGBM 0.29 / 0.08). US: being recomputed with this timing (update in progress). |
-| Our re-implementation (US residuals) | fine-tuning clearly works (IR 0.14 vs −0.07 zero-shot, p < 0.001; beats a daily re-fitted ridge, 0.10), but **static models win** (RF 0.34, LightGBM 0.28, ridge 0.23). Regime days: FinPFN 0.41, not significantly above LightGBM (p = 0.54). As a decile long-short it loses money at a 2 bp half-spread (−0.23); in the mean-variance portfolio it earns 0.97. |
+| Trading it (mean-variance, L1 costs, all models) | Positions decided at t, held over the next period. CSI 500 (true returns): the authors' FinPFN is the **best model**, net Sharpe 1.81 at 1.5 bp / 1.56 at 2 bp (RF 0.86 / 0.71, LightGBM 0.29 / 0.08). US: our FinPFN is the **only profitable model** (0.44 at 1.5 bp / 0.38 at 2 bp; all benchmarks negative, for γ = 20, 50 and 100). |
+| Our re-implementation (US residuals) | fine-tuning clearly works (IR 0.14 vs −0.07 zero-shot, p < 0.001; beats a daily re-fitted ridge, 0.10). Static models have higher ICs (RF 0.34, LightGBM 0.28, ridge 0.23) but **FinPFN is the only one profitable in the strategy** (0.38 at 2 bp). Regime days: FinPFN 0.41, not significantly above LightGBM (p = 0.54). |
 
 ## Part 1 — the authors' model, re-run on the authors' data
 
@@ -86,7 +86,7 @@ Outputs: `results/authors_repro/` (`table_reproduction.csv`, `same_rows_comparis
 | `predict.py` | inference: random partition of each day into 50-stock contexts, 3 partitions averaged |
 | `baselines.py` | Ridge, LightGBM, RF, MLP (pooled, fixed), prev-day / prev-year signals, **local ridge** ablation |
 | `regimes.py` | explicit, reproducible "regime-shift days" (top 5% of the 5-day change in 5-day market volatility) |
-| `metrics.py` | rank IC, IR, bootstrap, paired tests, deciles, long-short, **turnover, spread sweep, break-even cost, rolling Sharpe** |
+| `metrics.py` | rank IC, IR, bootstrap, paired tests, rolling Sharpe, top/bottom deciles (appendix) |
 | `portfolio.py` | daily mean-variance optimiser: alpha = predictions, Ledoit-Wolf covariance of realised returns, L1 execution costs (CVXPY) |
 | `official.py` | the authors' inference protocol, re-implemented, + year-by-year contamination test |
 | `audit.py` | forensic checks on the published predictions (scoring, label window, feature timing) |
@@ -137,20 +137,20 @@ The authors' CSI 500 data is in their OneDrive folder (link and password in thei
 
 ## 4. Results — our re-implementation (US residual returns, test 2013–2014, 503 days)
 
-Predictive power and the simple decile long-short (D10 − D1, equal weights, rebalanced daily):
+Predictive power (daily rank IC; trading is evaluated only with the mean-variance strategy of §4b):
 
-| model | mean IC | IR | IR regime days (26) | Sharpe gross | Sharpe @1.5 bp | Sharpe @2 bp | turnover / day | break-even half-spread |
-|---|---|---|---|---|---|---|---|---|
-| **FinPFN (ours)** | 0.0103 | **0.144** | **0.406** | 1.74 | 0.26 | −0.23 | 117% | 1.8 bp |
-| TabPFN zero-shot | −0.0047 | −0.069 | −0.040 | 0.69 | −1.32 | −1.99 | 166% | 0.5 bp |
-| Local ridge (t−1) | 0.0071 | 0.101 | 0.314 | 1.70 | −0.51 | −1.24 | 170% | 1.2 bp |
-| LightGBM | 0.0193 | 0.277 | 0.369 | 1.92 | 0.44 | −0.06 | 123% | 1.9 bp |
-| Ridge | 0.0165 | 0.232 | 0.143 | 1.87 | 0.26 | −0.28 | 115% | 1.7 bp |
-| Random forest | 0.0247 | 0.336 | 0.430 | 3.10 | 1.74 | 1.28 | 120% | 3.4 bp |
-| MLP | 0.0101 | 0.146 | −0.054 | 1.24 | −0.37 | −0.90 | 125% | 1.2 bp |
-| authors' US checkpoint (zero-shot) | 0.0079 | 0.117 | −0.080 | −0.33 | −2.35 | −3.03 | 155% | <0 |
+| model | mean IC | IR | IR regime days (26) |
+|---|---|---|---|
+| **FinPFN (ours)** | 0.0103 | **0.144** | **0.406** |
+| TabPFN zero-shot | −0.0047 | −0.069 | −0.040 |
+| Local ridge (t−1) | 0.0071 | 0.101 | 0.314 |
+| LightGBM | 0.0193 | 0.277 | 0.369 |
+| Ridge | 0.0165 | 0.232 | 0.143 |
+| Random forest | 0.0247 | 0.336 | 0.430 |
+| MLP | 0.0101 | 0.146 | −0.054 |
+| authors' US checkpoint (zero-shot) | 0.0079 | 0.117 | −0.080 |
 
-Figures: `results/us_daily_resid/figures/` (IR bars, bootstrap, IC by volatility-shift quintile, deciles, long-short, Sharpe vs. spread, rolling Sharpe, turnover)
+Figures: `results/us_daily_resid/figures/` (IR bars, bootstrap, IC by volatility-shift quintile, strategy Sharpe / cumulative / rolling Sharpe, top deciles)
 and `results/us_daily_resid/training/loss_curve.png`.
 
 ## 4b. The trading strategy: daily mean-variance with L1 execution costs (used for every model)
@@ -162,7 +162,21 @@ $$\max_{w_t}\ \alpha_t^\top w_t-\tfrac{\gamma}{2}\,w_t^\top\Sigma_t w_t-\kappa\l
 * **execution (L1)**: $\kappa$ = the half-spread paid (1.5 or 2 bp), so the optimiser only trades when the alpha covers the spread;
 * $\gamma = 50$, fixed a priori for all models (sensitivity 20 / 100 in `strategy_gamma_sensitivity.csv`). Code: `src/metapfn/portfolio.py` (CVXPY, Clarabel).
 
-US residual returns, test 2013–2014: *being recomputed with the next-period timing (update in progress).*
+US residual returns, test 2013–2014:
+
+| model | net Sharpe @1.5 bp | net Sharpe @2 bp | turnover / day | net Sharpe @2 bp, γ = 20 / 100 |
+|---|---|---|---|---|
+| **FinPFN (ours)** | **0.44** | **0.38** | 39% / 30% | **0.25 / 0.16** |
+| Random forest | −0.24 | −0.31 | 52% / 41% | −0.23 / −0.10 |
+| Ridge | −0.27 | −0.45 | 41% / 30% | −0.69 / −0.11 |
+| MLP | −0.57 | −0.70 | 56% / 44% | — |
+| LightGBM | −0.82 | −0.85 | 56% / 44% | −0.86 / −0.63 |
+| TabPFN zero-shot | −1.02 | −1.19 | 85% / 69% | — |
+| authors' US checkpoint | −0.91 | −0.94 | 80% / 62% | — |
+| Local ridge (t−1) | −2.12 | −2.40 | 99% / 80% | −2.22 / −2.20 |
+
+On US residual returns **FinPFN is the only model that is profitable after costs**, for every risk aversion tested.
+The static models have higher ICs, but their signal does not survive on the next period once costs are paid.
 
 CSI 500, the authors' re-run model and our re-fitted benchmarks, test 2022-01 → 2023-04, on **true returns**.
 The authors' `target` is **not a tradable return**: it is cross-sectionally demeaned and winsorised to [−4.97%, +6.81%],
@@ -189,7 +203,7 @@ sampling, FinPFN covers only ~400 of the ~616 stocks per day.
 * **Learning plateaus fast.** Validation NLL 1.406 → 1.271, with 80% of the gain in 3 epochs; early stopping at epoch 35 (best 27). With ~10× less compute than the paper, under-training cannot be ruled out.
 * **Transfer fails.** The authors' US checkpoint (monthly horizon, raw returns) applied zero-shot to daily residuals: IR 0.12, negative on regime days.
 * **The returns used matter.** Our first CSI 500 evaluation used the authors' `target`, which is demeaned and winsorised and therefore not a tradable return. All trading results now use true open-to-open returns.
-* **Costs.** Daily decile rebalancing turns over ~120% of the book per day. At a 1.5 bp half-spread FinPFN's Sharpe falls from 1.74 to 0.26, and at 2 bp to −0.23. Only RF survives 2 bp (1.28).
+* **Static models do not survive the next period.** RF, LightGBM and ridge have higher ICs than FinPFN on US data, but in the strategy they all lose money after a 1.5–2 bp spread.
 * **We could not reproduce the authors' published predictions bit-for-bit, nor their 0.86.** Their protocol draws random stock groups (two of our runs correlate at 0.62), and the released file does not match the released code. We reproduce the level obtained after correcting the scoring (0.69).
 * **Our re-fitted benchmarks are weaker than the authors'** on their data (LightGBM 0.48 vs 0.60 published, same rows). Their benchmark-training code is not available, so Part 1 compares against their published benchmark predictions.
 * **Engineering dead-ends**: LightGBM + torch OpenMP clash on macOS (segfault → LightGBM single-threaded); TabPFN 2.0.8 cannot estimate memory on MPS; `TabPFNRegressor.fit` re-reads the 44 MB checkpoint at every call (memoised in `official.py`).

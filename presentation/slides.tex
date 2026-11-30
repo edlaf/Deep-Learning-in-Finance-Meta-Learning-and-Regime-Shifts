@@ -279,8 +279,20 @@
   \end{columns}
 \end{frame}
 
-% US strategy slide: being recomputed with the next-period timing (see _us_strategy_frame.tex)
-
+\begin{frame}{US: the mean-variance strategy (L1 costs) --- every model, net of the spread}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \fig{strategy_sharpe.png}{width=\textwidth}
+    \column{0.5\textwidth}
+    \fig{strategy_cumulative.png}{width=\textwidth}\\[1mm]
+    \footnotesize
+    \begin{itemize}
+      \item \hl{FinPFN is the only profitable model}: net Sharpe \hl{0.44 at 1.5\,bp}, \hl{0.38 at 2\,bp}; turnover $\approx$30\%/day.
+      \item Every benchmark loses money after costs (RF $-0.31$, ridge $-0.45$, LightGBM $-0.85$ at 2\,bp), despite higher ICs.
+      \item Same ranking for $\gamma\in\{20,100\}$: FinPFN 0.25 / 0.16, all others negative.
+    \end{itemize}
+  \end{columns}
+\end{frame}
 
 \begin{frame}{Side by side with the paper}
   \centering\small
